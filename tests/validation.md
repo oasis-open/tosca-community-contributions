@@ -12,6 +12,7 @@ Three levels of testing are defined for TOSCA processors:
 
 Current effort is directed at creating a complete set of tests for Level 1.
 
+## To run validation on your local machine follow the Set-up instructions below. A more convinient methos is to run the validation on Github Codespaces, see 
 
 ## Set-up
 

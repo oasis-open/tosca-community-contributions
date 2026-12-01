@@ -1,0 +1,16 @@
+{
+    "name": "TOSCA Contributions Test Development",
+    "postCreateCommand": "python -m venv .venv && .venv/bin/python -m pip install && .venv/bin/python -m pip install -r requirements-dev.txt && cp ./tools/wrappers/wrapper_example.py ./tools/wrappers/wrapper.py",
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-python.python",
+                "ms-python.vscode-pylance"
+            ],
+            "settings": {
+                "python.defaultInterpreterPath": "${workspaceFolder}/.venv",
+                "python.testing.pytestEnabled": true
+            }
+        }
+    }
+}
