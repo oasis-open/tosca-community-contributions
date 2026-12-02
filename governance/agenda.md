@@ -63,8 +63,37 @@ two points on the profiles:
   OpenAPI specification; only the artifacts and the cluster binding depend on an orchestrator, and
   those are what would move.
 
+**Proposed instead of a Ubicity-only Kubernetes profile: keep `io.kubernetes` generic, and move
+its implementations into implementing files.** What is orchestrator-specific in it today is small:
+`create` and `delete` on five types (`Pod`, `Namespace`, `Service`, `ServiceAccount`,
+`Deployment`), implemented by Bash scripts in its `artifacts/` directory, which are also the hand
+edits reapplied after every regeneration. The rest is generated from the Kubernetes OpenAPI
+specification, including `Resource`'s `standard` interface, whose inputs (`kubeconfig`, `context`,
+`metadata`) any client of a Kubernetes API needs. So:
+
+- `io.kubernetes` keeps the operations and their inputs, and carries no implementations, no
+  `artifacts/` and no `Bash` type, and becomes purely generated;
+- each orchestrator supplies an implementing file, `implements: io.kubernetes:1.37`, carrying its
+  own implementations, or implements the operations natively. A directory such as
+  `technology/ubicity/kubernetes` then holds that file, not a copy of the profile.
+
+It depends on three things: implementing files that refine operations on node types (#403), which
+`tosca-core` 1.1.0 does not yet support, being functions only; the open rule on whether a type
+inherits an implementation refined on an ancestor, since a generic "apply the manifest" belongs on
+`Resource` and should reach every type derived from it; and inputs staying in the generic profile,
+since an implementing file may add only implementations. The `kubeconfig` input reads an attribute
+of the `base:KubernetesCluster` target, so defining that type (I68) completes the generic
+contract.
+
+**Proposed alongside: `io.kubernetes:1.37` replaces `1.35`.** #404 added 1.37 beside 1.35, generated
+the same way and adding the `storagemigration` group. Keeping one version keeps one target for the
+implementing files and for I68. What imports 1.35 today and would move: `io.kubevirt:2.5`,
+`sh.helm:3.0`, the `microservice` substitution example, and the references in
+`kubernetes-modeling.md`, `profile-organization.md` and the technology README.
+
 **Input wanted:** whether the version and orchestrator directories go ahead, which also answers
-I53; and where the two missing Kubernetes types belong.
+I53; whether `io.kubernetes` stays generic with implementing files per orchestrator; whether 1.37
+replaces 1.35; and where the two missing Kubernetes types belong.
 
 ---
 
@@ -106,5 +135,6 @@ language extension.
 
 **Decision sought (Part 2):** the trust-material type, and where `ca-bundle` goes.
 
-**Input wanted:** the reorganization (Part 3), the rule for choosing a mechanism (Part 4), and
-supporting definitions in implementing files (Part 5).
+**Input wanted:** the reorganization, `io.kubernetes` kept generic with implementing files, and
+1.37 in place of 1.35 (Part 3), the rule for choosing a mechanism (Part 4), and supporting
+definitions in implementing files (Part 5).
