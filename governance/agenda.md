@@ -1,184 +1,140 @@
-# TOSCA Community — Proposed Agenda (2026-11-18)
+# TOSCA Community — Proposed Agenda (2026-12-02)
 
-**Status:** Draft agenda for 2026-11-18, following 2026-11-11
-**Related documents:** [application-types-proposal](../profiles/community/tosca/docs/application-types-proposal.md) · [modeling-methodology](../profiles/community/tosca/docs/modeling-methodology.md) · [container-platform-cluster](../examples/substitutions/container-platform-cluster) · [open-issues](open-issues.md) · [decision-log](decision-log.md)
+**Status:** Draft agenda for 2026-12-02, following 2026-11-18 (2026-11-25 was cancelled)
+**Related documents:** [modeling-methodology](../profiles/community/tosca/docs/modeling-methodology.md) · [profile-organization](../profiles/community/tosca/docs/profile-organization.md) · [spec-implementation-binding-proposal](../profiles/community/tosca/docs/spec-implementation-binding-proposal.md) · [open-issues](open-issues.md) · [decision-log](decision-log.md)
 
-Four items were held over from 11-11, three of them because removing something from `core` costs
-the profiles that already import it. Parts 2 to 4 take those in turn. Part 5 returns to the
-application types, carried from 11-11 unchanged.
-
----
-
-## Part 1 — Since 11-11 — 5 min · **presentation**
-
-- **[#395](https://github.com/oasis-open/tosca-community-contributions/pull/395) is merged**, so
-  D17 is done for `Bash` and N25 is in the profile: `ContainerPlatform`'s credentials now accept
-  `ca_bundle`. `Python` is the only artifact type left in `core`.
-- **I62 is agreed and not yet written**: the `implementation-details` pattern decodes into a node
-  template of the substituting template rather than deriving an input from an input.
-- **I61 goes to the TC**: I will extend tosca-specs#362 or file a new issue for requirement
-  mapping onto a counted template, with the TOSCA Path defects beside it.
+The 11-18 decisions are in the profiles, and most of what follows came out of carrying them out.
+Part 2 settles the type for public trust material that #399 converged on. Part 3 takes up
+Roberto's proposal to reorganize the examples and the technology profiles by orchestrator, which
+grew out of updating the examples. Part 4 is a first reading of binding as a third mechanism for
+translating between levels, and Part 5 the one detail left on implementing files before they go
+to the TC.
 
 ---
 
-## Part 2 — Reverting A8 — 15 min · **decision sought** · *I60* · [#391](https://github.com/oasis-open/tosca-community-contributions/discussions/391)
+## Part 1 — Since 11-18 — 5 min · **presentation**
 
-The decision deferred from 11-11. Roberto's case is a template in which only the cluster node is
-substituted, where the mapped requirement ends on a node exposing no compatible capability type and
-Puccini rejects the template. Mine is that the model continuum substitutes every abstract node, so
-the requirement reaches the capability the target's realization maps, and keeping the base types out
-of `core` enforces that pattern. Roberto agreed it is good practice and was unsure it should be
-enforced. Against that, the types were in `core` originally to encourage the three relationship
-kinds across all profiles, which argues for putting them back.
-
-I undertook to report what reverting would mean for my implementation, taking reverting to mean that
-a downstream profile deletes its own copies and uses `core`'s. **The capability types can come back
-at no cost; the relationship types cannot.**
-
-The three capability types are substantively identical to mine, down to the wording, and the 32
-types that derive from them in my profiles would re-point at `core`'s with nothing else changing.
-
-The three relationship types differ in one respect that carries everything: mine declare an
-interface and `abstract.base`'s declare none. `AssociatesWith` declares `configure` of an
-`Associate` interface type, `DependsOn` and `ContainedBy` declare `configure` of a `Configure`
-interface type, and **21 of the 25 relationship types in my base profile inherit that declaration
-rather than making their own**, as do the 30 types deriving from the three across my profiles. It is
-how an orchestrator finds a relationship's lifecycle operations. Deleting the three takes the
-declaration out of the chain.
-
-The six also cannot be separated, which is presumably why A8 moved them together: `core`'s
-`Container` would name `core`'s `ContainedBy` in `valid_relationship_types`, so adopting the
-capability types while keeping my own relationship types makes my `ContainedBy` invalid for
-`core`'s `Container`.
-
-That leaves three ways to revert, and I do not find any of them clean: declare `configure` on each
-of the 30 derived types, which puts on thirty types what belongs on three; derive my own three from
-`core`'s and declare the interfaces there, which is declaring three types again under the same
-names; or have `core`'s three declare the interfaces, which means `core` grows interface types a
-week after D16 and D17 moved execution content out of it.
-
-**The question this raises is worth more than the decision:** whether a base relationship type
-should declare an interface at all. `abstract.base` says no and my profiles say yes, and I44 on the
-relationship kind sits next to it.
-
-I have not yet heard from Tal or Calin.
-
-**Decision sought:** revert A8, or keep it and add the server realization the example lacks (I59).
+- **#398 is merged** (Roberto): the credential kinds in dash case (N26), one `ServiceApplication`
+  whose `Endpoint` carries a `url` (N27), and `core` declaring function signatures only (D18).
+  **#400** records them, corrects D18's premise, and retires the abstract-profile proposal
+  document, its last open question moving into I1.
+- **#401** (Roberto): the Online Boutique's `main-endpoint-url.yaml` retyped to
+  `ServiceApplication`.
+- **#403**: implementing files take effect by configuration only, and refine operations on node
+  and relationship types. It also drafts binding as a third mechanism (Part 4).
+- **#404**: `io.kubernetes:1.35` regenerated with `any2tosca`, and `io.kubernetes:1.37` beside it.
+- **tosca-core 1.1.0** is on PyPI and implements the configured form of implementing files for
+  functions, which makes it a reference implementation of the proposal (I43).
+- **The test suite**: Paul Jordan is resuming work, starting with a wrapper for `tosca-core`, so
+  the suite runs against an open source validator installed with `pip`.
+- **The TOSCA Path grammar** correction is filed as tosca-specs#383, for the next TC meeting with
+  #288.
 
 ---
 
-## Part 3 — `Python` leaves `core` — 10 min · **decision sought** · *I10, D16, D17*
+## Part 2 — A type for public trust material — 15 min · **decision sought** · *I65* · [#399](https://github.com/oasis-open/tosca-community-contributions/discussions/399)
 
-`core` declares **14 functions and 22 Python implementations across their signatures**:
-`to_string`, `to_uppercase`, `to_lowercase`, `random_number`, `validate_json`, `decode_json`,
-`validate_yaml`, `decode_yaml`, `ssh_url_to_socket`, `socket_to_ssh_url`, `in_range` and
-`in_range_strict` (five signatures each), `now` and `generate_token`.
+Agreed in #399: secrets stay references in `core`; public trust material, a CA bundle or a
+certificate, may be carried inline or by reference in a type of its own; and inline test values
+belong in test types derived from `core`'s credential types, outside `core`. Proposed: the
+trust-material type takes exactly one of a `file` reference or the PEM content inline.
 
-D16 settled that the implementations leave `core` for the `0.2`, and D17 took `Bash` with them. I
-asked on 11-11 to prepare my own profiles first, and having checked, the implementations are not
-what I depend on: no template of mine calls any of the fourteen, and my orchestrator implements
-`in_range` natively, as a standard validation function. A signature with no implementation already
-onboards without complaint, and fails only if something evaluates it, which is the §10.4 behaviour.
-
-**What a consumer loses with them is the `Python` artifact type.** A profile that declares its own
-function implementations needs that type declared somewhere, and today it comes from `core`. The
-answer is the one this community has already reasoned to: whoever provides the execution environment
-declares the artifact type for it. So the type leaves `core` with the implementations, and each
-orchestrator's profile declares what it can run. I will add it to mine.
-
-**Decision sought:** remove the `Python` artifact type and the 22 implementations from `core` for
-the `0.2`, and say where the implementations go: an `integrations/` profile an orchestrator imports
-by choice, or out of the repository.
+**Decision sought:** the type's name and that it lives in `core`; exactly one of `file` or inline
+content; and whether `ca-bundle` (N25) leaves `ContainerPlatform`'s `credentials` for a property
+of the new type, since a CA bundle is not a credential.
 
 ---
 
-## Part 4 — The credential kinds in dash case — 5 min · **decision sought** · *I64, reopening N23*
+## Part 3 — Reorganizing the examples and the technology profiles — 15 min · **input wanted** · *I53, I66, I68* · [#402](https://github.com/oasis-open/tosca-community-contributions/discussions/402)
 
-N23 kept `ssh_key`, `ssh_password`, `cloud_account`, `x509_cert` and `x509_key` on the ground that
-§1.2.2's naming rules cover names rather than the keys and values of a map, and N25 has since added
-`ca_bundle`. Roberto's point on 11-11 is that treating map keys like property names is the more
-consistent practice, as the `relationship-kind` metadata key already does. I agree with the
-principle, and I undertook to say what it costs.
+Roberto proposes grouping the examples by TOSCA version, giving each 2.0 example a portable
+`main.yaml` with orchestrator-specific input files, and putting substituting templates and
+technology profiles in a directory per orchestrator, `technology/base` keeping only what is
+common.
 
-It is the expensive one of today's four. The six kinds appear in **176 files across ten
-repositories** of mine, and in three places they are string literals in orchestrator code rather
-than profile text, including the list of recognized kinds and two comparisons against `ssh_key`.
-Respelling therefore means an engine change, a profile change, every service template and test that
-assigns a credential, and a migration path for services already deployed. Worth noting as well that
-the lists have already diverged: my orchestrator recognizes a `token` kind that `core` does not
-list.
+My reply agreed that `main-endpoint-url.yaml` replaces `main.yaml` in the Online Boutique, and made
+two points on the profiles:
 
-The transition itself is safe, which is the argument for doing it at a boundary rather than not at
-all: an orchestrator can accept both spellings on the way in, since a credentials map is read at one
-point, so templates and deployed services keep working while profiles respell. What cannot accept
-both is the profile's own validation, because `$has_all_keys` requires every key it lists. So the
-profiles move in one step and the orchestrators absorb the overlap.
+- **`io.kubernetes:1.35` names `base:Kubernetes` and `base:KubernetesCluster`**, which
+  `technology.base` does not define, so the published profile does not onboard against the
+  community's own technology base. That is a defect of its own (I68), and it is what blocks
+  retyping the `microservice` substitution (I66).
+- **`io.kubernetes` is not orchestrator-specific.** Its types are generated from the Kubernetes
+  OpenAPI specification; only the artifacts and the cluster binding depend on an orchestrator, and
+  those are what would move.
 
-**Decision sought:** respell the credential kinds in dash case, and when — with the `0.2` profile
-bump, so consumers absorb it at a version boundary, rather than as a change to `0.2` in flight.
+**Proposed instead of a Ubicity-only Kubernetes profile: keep `io.kubernetes` generic, and move
+its implementations into implementing files.** What is orchestrator-specific in it today is small:
+`create` and `delete` on five types (`Pod`, `Namespace`, `Service`, `ServiceAccount`,
+`Deployment`), implemented by Bash scripts in its `artifacts/` directory, which are also the hand
+edits reapplied after every regeneration. The rest is generated from the Kubernetes OpenAPI
+specification, including `Resource`'s `standard` interface, whose inputs (`kubeconfig`, `context`,
+`metadata`) any client of a Kubernetes API needs. So:
 
----
+- `io.kubernetes` keeps the operations and their inputs, and carries no implementations, no
+  `artifacts/` and no `Bash` type, and becomes purely generated;
+- each orchestrator supplies an implementing file, `implements: io.kubernetes:1.37`, carrying its
+  own implementations, or implements the operations natively. A directory such as
+  `technology/ubicity/kubernetes` then holds that file, not a copy of the profile.
 
-## Part 5 — The application types, simplified — 15 min · **decision sought** · *I58, I56* · [proposal](../profiles/community/tosca/docs/application-types-proposal.md)
+It depends on three things: implementing files that refine operations on node types (#403), which
+`tosca-core` 1.1.0 does not yet support, being functions only; the open rule on whether a type
+inherits an implementation refined on an ancestor, since a generic "apply the manifest" belongs on
+`Resource` and should reach every type derived from it; and inputs staying in the generic profile,
+since an implementing file may add only implementations. The `kubeconfig` input reads an attribute
+of the `base:KubernetesCluster` target, so defining that type (I68) completes the generic
+contract.
 
-Carried from 11-11 unchanged. Following N24, the proposal reduces the application profile to one
-node type and one capability type:
+**Proposed alongside: `io.kubernetes:1.37` replaces `1.35`.** #404 added 1.37 beside 1.35, generated
+the same way and adding the `storagemigration` group. Keeping one version keeps one target for the
+implementing files and for I68. What imports 1.35 today and would move: `io.kubevirt:2.5`,
+`sh.helm:3.0`, the `microservice` substitution example, and the references in
+`kubernetes-modeling.md`, `profile-organization.md` and the technology README.
 
-- **`ServiceApplication`**, deriving from `Application`, an application that provides a service
-  across the network. It narrows no requirement, so where it runs is left to its `host` assignment
-  and its `technology`.
-- **`Endpoint`** with a single optional `url` in place of `port`, `target-port`, `name` and
-  `protocol`: the scheme and the port consumers connect to, the host published by the realization,
-  and a differing container port in `implementation-details`.
-- **`MicroServiceApplication`, `MicroService`, `ServerApplication` and `ServerlessApplication` go**,
-  each being a `ServiceApplication` placed on a particular kind of platform.
-- **`Application` and `Service` stay** unchanged.
-
-The Online Boutique keeps its `url` form, and the `microservice` substitution example follows.
-
-**Decision sought:** adopt the proposal for the `0.2`, which also settles I56.
-
----
-
-## Part 6 — The cluster example's structure — 5 min · *I59*
-
-Agreed on 11-11: the abstract service states an implementation detail at the top level by binding
-three `ServerPlatform` nodes to the cluster. It should hold one cluster node, and a single
-substituting template should create one control node and a counted set of workers from the
-platform's `size` (N22), as the revised Online Boutique does. Part 2 decides whether the same change
-carries the server realization.
+**Input wanted:** whether the version and orchestrator directories go ahead, which also answers
+I53; whether `io.kubernetes` stays generic with implementing files per orchestrator; whether 1.37
+replaces 1.35; and where the two missing Kubernetes types belong.
 
 ---
 
-## Part 7 — Errata and the TC — 5 min · **for information**
+## Part 4 — Binding as a third mechanism — 10 min · **first reading** · *I67* · [modeling-methodology](../profiles/community/tosca/docs/modeling-methodology.md#translating-between-levels-of-abstraction)
 
-- **Requirement mapping onto counted templates (I61)**, whether a requirement's assignments all go
-  to one target or are distributed across the representations of a counted template. The
-  specification cannot express what the cluster example does; Roberto would accept extending it with
-  that form.
-- **The TOSCA Path grammar (#390)**, Roberto's EBNF for the stray commas the §10.3 BNF admits, plus
-  a path that names no index meaning all relationships rather than the first, as 2.0 already changed
-  an unstated `count_range` to `[0, UNBOUNDED]`.
-- **`value` on an incoming parameter (§9.8)**, which I would like the TC to revisit rather than
-  work around: an identifier allocated once per service and an operation input fixed by a derived
-  type are both reasonable.
-- **A TC meeting before the end of the year** to take up errata, published against 2.0 rather than
-  issued as a new version, unless the implementation binding proposal, which is new function, makes
-  it a 2.1. Roberto, not an OASIS member, is welcome as an observer.
+The methodology names two mechanisms for translating between levels, derivation and substitution.
+A third is in use: binding a requirement to a capability. Placement fulfils a dangling `host`
+requirement by binding, and *Two Dimensions* in `profile-organization.md` expresses an
+Administrator View application concept as a capability the Device View product node offers. The
+amendment, marked in both documents, names binding as a mechanism and gives a rule for choosing:
+derivation refines an identity, binding a dependency, substitution a component.
+
+**Input wanted:** whether the rule holds; on agreement the callouts are removed and the decision
+recorded.
+
+---
+
+## Part 5 — Implementing files: the last detail — 5 min · **input wanted** · *I43*
+
+With `tosca-core` 1.1.0 implementing the configured form, one detail from 10-28 remains: supporting
+definitions an implementation needs, such as a helper function, scoped to the implementing file
+and visible nowhere else. Roberto is to point Tal at the proposal, and it then goes to the TC as a
+language extension.
 
 ---
 
 ## If time permits
 
-- **What a platform is designated to be (I57)**: Part 5 relies on it for selecting a realization.
-- **Where examples and substituting templates live (I53)**: Roberto or Stefano to circulate a
-  proposal, from 10-07.
-- **I44, the relationship kind**: carried until more participants attend. Tal has not been asked.
-- **Orchestrated credentials (I27, I41)** and **the artifact calling convention (I10)**.
+- **The cluster example (I59)**: one cluster node above, its nodes created from `size` below.
+- **The `implementation-details` pattern (I62)**: decoding in a node template, to be written into
+  the methodology.
+- **For the TC meeting**: requirement mapping onto counted templates (I61), `value` on inputs
+  (I62), and #383 with #288.
+- **What a platform is designated to be (I57)**, **I44, the relationship kind**, **orchestrated
+  credentials (I27, I41)** and **the artifact calling convention (I10)**.
 - **A pinned announcement in Discussions**, deferred on 09-30.
 
 ---
 
-**Decisions sought:** A8 reverted or kept with a server realization (Part 2); `Python` and the
-implementations out of `core`, and where they go (Part 3); the credential kinds in dash case, and
-whether they wait for the `0.2` bump (Part 4); the simplified application types (Part 5).
+**Decision sought (Part 2):** the trust-material type, and where `ca-bundle` goes.
+
+**Input wanted:** the reorganization, `io.kubernetes` kept generic with implementing files, and
+1.37 in place of 1.35 (Part 3), the rule for choosing a mechanism (Part 4), and supporting
+definitions in implementing files (Part 5).
