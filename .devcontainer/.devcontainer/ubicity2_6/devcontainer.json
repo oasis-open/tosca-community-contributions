@@ -1,0 +1,15 @@
+{
+    "name": "Example TOSCA processor validation check",
+    "postCreateCommand": {
+        "1": "python -m venv .venv && .venv/bin/python -m pip install && .venv/bin/python -m pip install -r requirements-dev.txt",
+        "2": "cp ./tools/wrappers/wrapper_ubicity_2_6.py ./tools/wrappers/wrapper.py"
+    },   
+    "customizations": {
+        "vscode": {
+            "settings": {
+                "python.defaultInterpreterPath": "${workspaceFolder}/.venv",
+                "python.testing.pytestEnabled": true
+            }
+        }
+    }
+}
