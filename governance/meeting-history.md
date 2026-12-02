@@ -540,6 +540,62 @@ belong in this structure at all. Roberto to write it up.
 Next week is Thanksgiving in the US. Wednesday is a working day and the meeting stands unless Chris
 says otherwise, with the application changes implemented by then if possible.
 
+**2026-12-02** (Chris, Roberto), after the Thanksgiving week cancelled 11-25. Parts 4 and 5 of the
+agenda, binding as a third mechanism (I67) and supporting definitions in implementing files (I43),
+were not reached.
+
+Chris reported what had happened since 11-18. #398, #400 and #401 had carried out the 11-18
+decisions. Removing `core`'s function implementations meant his orchestrator needed them from
+elsewhere, so it now implements implementing files: a file naming `community.tosca.core` with
+`implements` has its implementations attached to `core`'s signatures when it is onboarded, by
+configuration only and not by import, as #403 amended the proposal. It covers functions, not yet
+operations. The `Python` artifact type lives in his own core profile, beside functions of his own
+that `core` lacks, among them an `$if` taking a boolean and two values; Roberto noted Puccini has an
+`$if` with much the same signature, and both suggested comparing the two for `core` or for a
+built-in (I69). Chris also mentioned the templated type `<T>` his implementation uses in function
+signatures, to avoid a signature per type, as something the language may need. The Kubernetes
+profiles are regenerated with `any2tosca`, now open source on PyPI, which replaces the earlier
+OpenAPI converter and produced `io.kubernetes:1.37` beside 1.35; Chris would keep to the latest
+Kubernetes version. `tosca-core`, the parser and validator extracted from his orchestrator, is open
+source on PyPI and validates TOSCA 1.3 and 2.0, implementing files included, so differences between
+implementations can be found with it. Paul Jordan is back on the test suite, with `tosca-core`;
+the aim is a suite that both Chris's orchestrator and Puccini pass, or whose differences are
+explained. Asked about joining the TC, Roberto said his company is concentrating on a generative AI
+platform for the software lifecycle, and he will ask again next year, or consider an individual
+membership.
+
+**Trust material gets a type of its own, where it lives still open** (I65, #399). Chris would
+separate the secret material from what certifies it, two data types, rather than extend or derive
+from `CredentialRef`; Roberto agreed it is cleaner. Asked whether the new type belongs in `core`,
+Chris was unsure: his own profiles declare certificate authorities, enrolment relationships whose
+implementation the authority provides, and validation, but only in technology and device views, and
+a type belongs in `core` only if the abstract profiles need it. Both are to bring proposals, and to
+decide around a concrete use case.
+
+**Reorganizing by orchestrator waits on a prototype** (I53, I66, I68, #402). Chris welcomed the
+proposed structure and would spend little more time on the TOSCA 1.0 and 1.3 examples, but asked
+why substitutions should be orchestrator-specific. Roberto's answer is the implementations: a
+profile could be shared, but Puccini supplies WebAssembly where another orchestrator supplies
+scripts, and a substituting template needs artifacts. Chris proposed keeping the community profiles
+free of implementations, defining types only, with each orchestrator building them in or supplying
+an implementing file, and will prototype it on `io.kubernetes`: remove its implementations into an
+implementing file, which needs implementing files for operations, and resolve the two types its
+`cluster` requirement names (I68), by dropping the requirement, which the design patterns argue
+against, by making it a generic container, or by a capability in the technology base for whatever
+can host Kubernetes resources. If it works, the community keeps alternatives side by side rather
+than a directory per orchestrator, with READMEs recording which orchestrators have tested each.
+Roberto: *"It's the best approach if we are able to achieve it."* Chris will also try validating
+the Puccini profiles and substitutions with his validator. Roberto asked whether the technology
+level needs the abstract split between platforms and applications; Chris keeps Kubernetes
+application types (`io.kubernetes`) apart from the profiles that deploy clusters, and organizes
+profiles by the domain name of the technology rather than under base, technology or vendor
+directories, which makes them easy to find from their names.
+
+Roberto pointed to Tal's work on policies combining Rego with TOSCA, able to call TOSCA functions
+from its rules and is documented on Tal's own pages; Chris recalled a post of it in the tosca-specs
+repository, though none was found there afterwards. Chris suggested taking it up next week, policies
+being the part of TOSCA most in need of work.
+
 *This narrative skips 2026-07-22, 2026-08-05 and 2026-08-12, whose decisions are recorded in
 [decision-log.md](decision-log.md) (A7, D10–D12, I26) but were never written up here.*
 
