@@ -1,39 +1,40 @@
 tosca_definitions_version: tosca_2_0
 
-profile: community.tosca.abstract.base:0.1
+profile: community.tosca.abstract.base:0.2
 
 description: >-
   TOSCA Base Profile type definitions. This files contains
   highest-level definitions of abstract types.
 
 imports:
-- profile: community.tosca.core:0.1
+- profile: community.tosca.core:0.2
 
 capability_types:
-  PlatformHost:
+  # The three base capability types, one for each relationship kind; every
+  # other capability type derives from one of them. The technology column
+  # declares its own copies in community.tosca.technology.base.
+  Container:
     description: >-
-      This capability type is exposed by Platform node types and is
-      targeted by HostedOn relationships. It expresses the ability of
-      a node template derived from the Platform node type to host
-      another platform.
-    derived_from: Container
-    valid_relationship_types: [HostedOn]
-  ExecutionEnvironment:
+      Base capability type for capabilities that can be targeted by a
+      ContainedBy relationship.  Advertizes the ability to contain one
+      or more other nodes.
+    valid_relationship_types: [ContainedBy]
+  Feature:
     description: >-
-      This capability type is exposed by Platform node types and is
-      targeted by RunsOn relationships. It expresses the ability of a
-      node template derived from the Platform node type to provide the
-      execution environment for a specific application.
-    derived_from: Container
-    valid_relationship_types: [RunsOn]
-  DataPlatform:
+      Base capability type for capabilities that can be targeted by a
+      DependsOn relationship. Derived types define
+      application-specific functionality.
+    valid_relationship_types: [DependsOn]
+  Partner:
     description: >-
-      This capability type is exposed by Platform node types and is
-      targeted by AvailableOn relationships. It expresses the ability
-      of a node template derived from the Platform node type to host
-      data.
+      Base capability type for capabilities that can be targeted by an
+      AssociatesWith relationship.
+    valid_relationship_types: [AssociatesWith]
+  Host:
+    description: >-
+      The ability of a platform to host other nodes: applications, data,
+      networks and other platforms. Targeted by HostedOn relationships.
     derived_from: Container
-    valid_relationship_types: [AvailableOn]
   DataSource:
     description: >-
       This capability type is exposed by Data node types and is
@@ -50,54 +51,60 @@ capability_types:
       to a specific network.
     derived_from: Feature
     valid_relationship_types: [LinksTo]
+  Service:
+    description: >-
+      Advertizes the ability to provide a service to other components. Derived
+      types carry the contract a consumer reads to use it.
+    derived_from: Partner
 
 relationship_types:
+  # The three base relationship types, one for each relationship kind. Their
+  # relationship-kind values are upper case where the types derived from them
+  # below write lower case; I44 settles the convention.
+  ContainedBy:
+    description: >-
+      The ContainedBy type represents a containment relationship
+      between two nodes.
+    metadata:
+      relationship-kind: CONTAINMENT
+    valid_capability_types: [Container]
+  DependsOn:
+    description: >-
+      Generic dependency on a feature
+    metadata:
+      relationship-kind: DEPENDENCY
+    valid_capability_types: [Feature]
+  AssociatesWith:
+    description: >-
+      The AssociatesWith type represents an association relationship
+      between two nodes.
+    metadata:
+      relationship-kind: ASSOCIATION
+    valid_capability_types: [Partner]
+  # The one relationship for deployment layering. The constraint sits on this
+  # side only: Host names no relationship types, so the two lists cannot drift.
   HostedOn:
     description: >-
-      Used for Relationship between nodes derived from the abstract
-      Platform node types defined here
+      Places a node on the platform that hosts it: an application, data, a
+      network or another platform, or a platform's control plane.
     metadata:
-      relationship_kind: containment
+      relationship-kind: containment
     derived_from: ContainedBy
     properties:
       implementation-details:
-        type: JSON
+        type: YAML
         required: false
-    valid_capability_types: [PlatformHost]
-  RunsOn:
-    description: >-
-      Used for Relationship between nodes derived from the abstract
-      Application and Platform node types defined here
-    metadata:
-      relationship_kind: containment
-    derived_from: ContainedBy
-    properties:
-      implementation-details:
-        type: JSON
-        required: false
-    valid_capability_types: [ExecutionEnvironment]
-  AvailableOn:
-    description: >-
-      Used for Relationship between nodes derived from the abstract
-      Data and Platform node types defined here
-    metadata:
-      relationship_kind: containment
-    derived_from: ContainedBy
-    properties:
-      implementation-details:
-        type: JSON
-        required: false
-    valid_capability_types: [DataPlatform]
+    valid_capability_types: [Host]
   Processes:
     description: >-
       Used for Relationship between nodes derived from the abstract
       Application and Data node types defined here
     metadata:
-      relationship_kind: dependency
+      relationship-kind: dependency
     derived_from: DependsOn
     properties:
       implementation-details:
-        type: JSON
+        type: YAML
         required: false
     valid_capability_types: [DataSource]
   LinksTo:
@@ -105,13 +112,21 @@ relationship_types:
       Used for Relationship between nodes derived from the abstract
       Platform and Netork node types defined here
     metadata:
-      relationship_kind: dependency
+      relationship-kind: dependency
     derived_from: DependsOn
     properties:
       implementation-details:
-        type: JSON
+        type: YAML
         required: false
     valid_capability_types: [Linkable]
+  InteractsWith:
+    description: >-
+      Models interaction between applications: the source uses a service the
+      target provides. An association, so it asserts no deployment order.
+    metadata:
+      relationship-kind: association
+    derived_from: AssociatesWith
+    valid_capability_types: [Service]
 
 interface_types:
   Standard:
@@ -125,12 +140,16 @@ interface_types:
       delete:
         description: >-
           Operation to delete a node.
-
 node_types:
   Base:
     description: >-
       Common parent type for all node types in the base profile.
     properties:
+      name:
+        description: >-
+          Name of this node. Every node type carries one, so a realization can
+          name the resource it creates after the node it realizes.
+        type: string
       technology:
         description: >-
           Technology that is intended to be used in the
@@ -149,26 +168,64 @@ node_types:
         description: >-
           Opaque data that are intended to be processed by
           substituting templates.
-        type: JSON
+        type: YAML
         required: false
+    requirements:
+      # Declared once here; a child narrows it where it must (Network's
+      # count_range) and the source node's type says what is being placed.
+      - host:
+          capability: Host
+          relationship: HostedOn
     interfaces:
-      Standard:
+      standard:
         type: Standard
   Platform:
     description: >-
       Abstract Node Type modeling a generic platform, providing resources
       and capabilities to host a running application and/or to store a dataset
     derived_from: Base
+    properties:
+      # Declared without a vocabulary of kinds: each platform type states the
+      # kinds it accepts by refining key_schema, and a refinement's validation
+      # adds to the parent's, so the kinds can only be narrowed below here.
+      credentials:
+        description: >-
+          How the orchestrator authenticates to this platform, as references to
+          credential material keyed by kind. Supplied for a platform the
+          orchestrator connects to; left unset where the realization provisions
+          the platform and creates its own access. Derived platform types name
+          the kinds they accept.
+        type: map
+        key_schema:
+          type: string
+        entry_schema:
+          type: CredentialRef
+        required: false
+      # Declared as the generic Url: each platform type narrows it to the scheme
+      # it is reached by, refining the type where one scheme is admitted, as it
+      # narrows the credential kinds.
+      mgmt-address:
+        description: >-
+          The URL the orchestrator manages this platform through, whose scheme
+          says how the platform is reached. Supplied for a platform the
+          orchestrator connects to; populated by the realization where it
+          provisions the platform. Derived platform types name the schemes
+          they accept.
+        type: Url
+        required: false
     capabilities:
+      # No valid_source_node_types: every kind of guest is accepted, and a
+      # derived platform type narrows it where it accepts fewer.
       host:
-        type: PlatformHost
-      execution-environment:
-        type: ExecutionEnvironment
-      data-platform:
-        type: DataPlatform
+        type: Host
     requirements:
-      - host:
-          capability: PlatformHost
+      # host is inherited from Base, so control-host follows it directly.
+      - control-host:
+          description: >-
+            Where this platform's control plane is deployed, for a platform
+            whose control plane runs apart from the resources it controls. Left
+            unbound where the control plane runs with the platform itself.
+          capability: Host
           relationship: HostedOn
       - links-to:
           capability: Linkable
@@ -177,16 +234,16 @@ node_types:
     description: >-
       Abstract Node Type modeling a generic application
     derived_from: Base
-    properties:
-      name:
-        type: string
+    capabilities:
+      service:
+        type: Service
     requirements:
+      - interacts-with:
+          capability: Service
+          relationship: InteractsWith
       - processes:
           capability: DataSource
           relationship: Processes
-      - runs-on:
-          capability: ExecutionEnvironment
-          relationship: RunsOn
   Data:
     description: >-
       Abstract Node Type modeling a generic set of data
@@ -194,14 +251,28 @@ node_types:
     capabilities:
       data-source:
         type: DataSource
-    requirements:
-      - available-on:
-          capability: DataPlatform
-          relationship: AvailableOn
   Network:
     description: >-
       Abstract Node Type modeling a generic network
     derived_from: Base
+    properties:
+      cidr-block:
+        description: >-
+          Address range of this network, in CIDR notation. Left unset for a
+          forwarding domain that carries no addressing of its own, or one whose
+          range the realization assigns.
+        type: string
+        required: false
+      internet-accessible:
+        description: >-
+          Whether traffic on this network reaches the public internet. A network
+          that does not say so does not.
+        type: boolean
+        default: false
+    requirements:
+      # A network is hosted by at most one platform.
+      - host:
+          count_range: [0, 1]
     capabilities:
       linkable:
         type: Linkable

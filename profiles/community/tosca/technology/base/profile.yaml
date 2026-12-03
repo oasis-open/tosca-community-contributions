@@ -1,13 +1,13 @@
 tosca_definitions_version: tosca_2_0
 
-profile: community.tosca.technology.base:0.1
+profile: community.tosca.technology.base:0.2
 
 description: >-
   TOSCA Base Profile type definitions. This files contains
   highest-level definitions for technology-specific types. 
 
 imports:
-- profile: community.tosca.core:0.1
+- profile: community.tosca.core:0.2
 
 artifact_types:
   Bash:
@@ -19,7 +19,7 @@ artifact_types:
     file_ext: [sh]
     properties:
       host:
-        type: IPv4Socket
+        type: Socket
         required: false
 
 interface_types:
@@ -44,11 +44,57 @@ interface_types:
         description: >-
           Operation to delete a node.
 
+relationship_types:
+  # The base relationship types for the technology column, one for each
+  # relationship kind: the same three community.tosca.abstract.base declares for
+  # the System View, so that a technology profile need not import the abstract
+  # layer to use them.
+  ContainedBy:
+    description: >-
+      The ContainedBy type represents a containment relationship
+      between two nodes.
+    metadata:
+      relationship-kind: CONTAINMENT
+    valid_capability_types: [Container]
+  DependsOn:
+    description: >-
+      Generic dependency on a feature
+    metadata:
+      relationship-kind: DEPENDENCY
+    valid_capability_types: [Feature]
+  AssociatesWith:
+    description: >-
+      The AssociatesWith type represents an association relationship
+      between two nodes.
+    metadata:
+      relationship-kind: ASSOCIATION
+    valid_capability_types: [Partner]
+
+capability_types:
+  # The capability types the three base relationship types target.
+  Container:
+    description: >-
+      Base capability type for capabilities that can be targeted by a
+      ContainedBy relationship.  Advertizes the ability to contain one
+      or more other nodes.
+    valid_relationship_types: [ContainedBy]
+  Feature:
+    description: >-
+      Base capability type for capabilities that can be targeted by a
+      DependsOn relationship. Derived types define
+      application-specific functionality.
+    valid_relationship_types: [DependsOn]
+  Partner:
+    description: >-
+      Base capability type for capabilities that can be targeted by an
+      AssociatesWith relationship.
+    valid_relationship_types: [AssociatesWith]
+
 node_types:
   Root:
     description: >-
       Common parent type for all technology-specifc and
       vendor-specific node types.
     interfaces:
-      Standard:
+      standard:
         type: Standard

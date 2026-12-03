@@ -1,6 +1,6 @@
 tosca_definitions_version: tosca_2_0
 
-profile: community.tosca.abstract.data:0.1
+profile: community.tosca.abstract.data:0.2
 
 description: >-
   TOSCA Data Profile type definitions. This files contains
@@ -11,11 +11,11 @@ description: >-
 
 
 imports:
-- profile: community.tosca.abstract.base:0.1
+- profile: community.tosca.abstract.base:0.2
 
 
 node_types:
-  AtRestData:
+  StoredData:
     description: >-
       This node type represents a set of authoritative,
       persistent data stored within the system’s trust
