@@ -1,5 +1,4 @@
 # A Wrapper for tosca-core https://github.com/ubicity-corp/tosca-core
-# TODO process the output correctly
 
 import subprocess
 import sys
@@ -29,7 +28,7 @@ def main():
 
     ################################################
     # Modify the command below to run the TOSCA processor to be tested
-    processor_command = ["tosca-validate",  file_path]
+    processor_command = ["tosca-validate", "-f", "json", file_path]
     ################################################
 
     #Initialize variables
@@ -55,36 +54,60 @@ def main():
     text=True
     )
 
-    ################################################
-    # Modify the the conditions in the clauses below to match the behavior of the TOSCA processor output
-    # Ensure that each case has a unique matching condition
+    try:
+        report = json.loads(result.stdout)
+    except json.JSONDecodeError:
+        report = None
 
-    # Condition if the TOSCA file was processed successfully
-    if ((result.stdout == 'PASS\n')):
-        pSuccess = True
-        printJsonResponse(pSuccess, pError, pErrorReason, processor_command, result)
-        sys.exit(0)
-    # Condition if the file was not valid TOSCA
-    elif ((result.returncode == 1) and (result.stderr == 'TOSCA start line not found')):
-        pError = True
-        pErrorReason = "InvalidTOSCA"
-        printJsonResponse(pSuccess, pError, pErrorReason, processor_command, result)
+    results = report.get("results") if isinstance(report, dict) else None
+    valid_report = (
+        isinstance(report, dict)
+        and report.get("format") == 1
+        and isinstance(results, list)
+        and bool(results)
+        and all(isinstance(item, dict) for item in results)
+    )
 
-        sys.exit(1)
-    # Condition if the file was valid TOSCA but the content could not be processed
-    elif ((result.returncode == 1) and (result.stdout == "TOSCA file is valid but not deployable\n")):
+    # Exit status 2 takes precedence when a restricted catalog refuses a target.
+    if (
+        result.returncode == 2
+        and valid_report
+        and any(item.get("refused") is not None for item in results)
+    ):
         pError = True
         pErrorReason = "CannotActionFile"
         printJsonResponse(pSuccess, pError, pErrorReason, processor_command, result)
         sys.exit(2)
-    # Condition if the TOSCA file could not be found or read
-    elif (result.returncode == 1):
+    # A fatal reason means the target could not be read.
+    elif (
+        result.returncode == 1
+        and valid_report
+        and any(item.get("fatal") is not None for item in results)
+    ):
         pError = True
         pErrorReason = "CannotReadFile"
         printJsonResponse(pSuccess, pError, pErrorReason, processor_command, result)
         sys.exit(3)
+    # Findings indicate that the target failed validation.
+    elif (
+        result.returncode == 1
+        and valid_report
+        and any(item.get("findings") for item in results)
+    ):
+        pError = True
+        pErrorReason = "InvalidTOSCA"
+        printJsonResponse(pSuccess, pError, pErrorReason, processor_command, result)
+        sys.exit(1)
+    # Exit status 0 means every target was valid; not_checked does not affect ok.
+    elif (
+        result.returncode == 0
+        and valid_report
+        and all(item.get("ok") is True for item in results)
+    ):
+        pSuccess = True
+        printJsonResponse(pSuccess, pError, pErrorReason, processor_command, result)
+        sys.exit(0)
     else:
-        print(f"Wrapper got error from processor: An unknown error occurred with exit code {result.returncode}, error {result.stderr}, and stdout {result.stdout}")
         pError = True
         pErrorReason = "Unknown"
         printJsonResponse(pSuccess, pError, pErrorReason, processor_command, result)
