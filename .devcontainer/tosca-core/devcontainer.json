@@ -2,9 +2,11 @@
     "name": "tosca-core validation check",
     "postCreateCommand": {
         "1": "python -m venv .venv && .venv/bin/python -m pip install -r .devcontainer/tosca-core/requirements-dev.txt",
-        "2": "cp ./tools/wrappers/wrapper_tosca-core.py ./tools/wrappers/wrapper.py",
-
-    },   
+        "2": "cp ./tools/wrappers/wrapper_tosca-core.py ./tools/wrappers/wrapper.py"
+    },
+    "remoteEnv": {
+        "PATH": "${containerWorkspaceFolder}/.venv/bin:${containerEnv:PATH}"
+    },
     "customizations": {
         "vscode": {
             "extensions": [
@@ -13,7 +15,7 @@
                 "ms-python.vscode-python-envs"
             ],
             "settings": {
-                "python.defaultInterpreterPath": "${workspaceFolder}/.venv",
+                "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
                 "python.testing.pytestEnabled": true
             }
         }

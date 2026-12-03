@@ -1,5 +1,6 @@
 # A Wrapper for tosca-core https://github.com/ubicity-corp/tosca-core
 
+import shutil
 import subprocess
 import sys
 import os
@@ -23,23 +24,41 @@ def printJsonResponse(pSuccess, pError, pErrorReason, processor_command, result)
     }
     print(json.dumps(response, indent=2))
 
+def find_tosca_validate():
+    # The tests run this wrapper with the system python3, whose PATH need not
+    # include the virtual environment tosca-core is installed in. Look on PATH
+    # first, then beside the repository's .venv.
+    found = shutil.which("tosca-validate")
+    if found:
+        return found
+    repo = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    candidate = os.path.join(repo, ".venv", "bin", "tosca-validate")
+    return candidate if os.access(candidate, os.X_OK) else None
+
 def main():
+    # Confirm that the correct number of arguments were passed
+    if len(sys.argv) != 2:
+        print("Wrapper Usage: python wrapper.py <path_to_file>")
+        sys.exit(101)
+
     file_path = sys.argv[1]
+
+    # A missing validator must not read as a verdict: an exception here would
+    # exit 1, which every test expecting rejection counts as a pass.
+    tosca_validate = find_tosca_validate()
+    if tosca_validate is None:
+        print("Wrapper Error: tosca-validate not found; install tosca-core.")
+        sys.exit(99)
 
     ################################################
     # Modify the command below to run the TOSCA processor to be tested
-    processor_command = ["tosca-validate", "-f", "json", file_path]
+    processor_command = [tosca_validate, "-f", "json", file_path]
     ################################################
 
     #Initialize variables
     pSuccess = False
     pError = False
     pErrorReason = ""
-    
-    # Confirm that the correct number of arguments were passed
-    if len(sys.argv) != 2:
-        print("Wrapper Usage: python wrapper.py <path_to_file>")
-        sys.exit(101)
 
     # Confirm that the file exists
     if not os.path.isfile(file_path):
@@ -68,18 +87,8 @@ def main():
         and all(isinstance(item, dict) for item in results)
     )
 
-    # Exit status 2 takes precedence when a restricted catalog refuses a target.
-    if (
-        result.returncode == 2
-        and valid_report
-        and any(item.get("refused") is not None for item in results)
-    ):
-        pError = True
-        pErrorReason = "CannotActionFile"
-        printJsonResponse(pSuccess, pError, pErrorReason, processor_command, result)
-        sys.exit(2)
     # A fatal reason means the target could not be read.
-    elif (
+    if (
         result.returncode == 1
         and valid_report
         and any(item.get("fatal") is not None for item in results)
@@ -107,6 +116,9 @@ def main():
         pSuccess = True
         printJsonResponse(pSuccess, pError, pErrorReason, processor_command, result)
         sys.exit(0)
+    # Anything else, including exit status 2 (a usage error, a catalog that
+    # cannot be built, or a target a restricted catalog refuses), is the
+    # harness's failure rather than a verdict on the file.
     else:
         pError = True
         pErrorReason = "Unknown"
