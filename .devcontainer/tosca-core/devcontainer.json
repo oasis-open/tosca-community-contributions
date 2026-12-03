@@ -1,0 +1,21 @@
+{
+    "name": "tosca-core validation check",
+    "postCreateCommand": {
+        "1": "python -m venv .venv && .venv/bin/python -m pip install -r .devcontainer/tosca-core/requirements-dev.txt",
+        "2": "cp ./tools/wrappers/wrapper_tosca-core.py ./tools/wrappers/wrapper.py",
+
+    },   
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-python.python",
+                "ms-python.vscode-pylance",
+                "ms-python.vscode-python-envs"
+            ],
+            "settings": {
+                "python.defaultInterpreterPath": "${workspaceFolder}/.venv",
+                "python.testing.pytestEnabled": true
+            }
+        }
+    }
+}

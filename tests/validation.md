@@ -13,7 +13,9 @@ Three levels of testing are defined for TOSCA processors:
 Current effort is directed at creating a complete set of tests for Level 1.
 
 
+
 ## Set-up
+To run validation on your local machine follow the Set-up instructions below. A more convinient method is to run the validation on Github Codespaces, see [validation on codespaces](../tools/tests/validation_on_codespaces.md)
 
 ### Requirements
 
@@ -22,6 +24,7 @@ Current effort is directed at creating a complete set of tests for Level 1.
 3. Ensure TOSCA Processor to be tested is in your PATH
 4. Modify the wrapper to match the operation of the TOSCA processor
     Further instructions on this step are provided in the [wrapper documentation](../tools/wrappers/README.md)
+
 
 ## Operation
 The tests are invoked using the pytest command. pytest will scan the current or supplied directory for all the pytest files. So typically invoke it from ./tests
