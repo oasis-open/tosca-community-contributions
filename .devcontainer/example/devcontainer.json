@@ -1,13 +1,16 @@
 {
     "name": "Example TOSCA processor validation check",
     "postCreateCommand": {
-        "1": "python -m venv .venv && .venv/bin/python -m pip install -r .devcontainer/tosca-core/requirements-dev.txt",
+        "1": "python -m venv .venv && .venv/bin/python -m pip install -r .devcontainer/example/requirements-dev.txt",
         "2": "cp ./tools/wrappers/wrapper_example.py ./tools/wrappers/wrapper.py"
-    },   
+    },
+    "remoteEnv": {
+        "PATH": "${containerWorkspaceFolder}/.venv/bin:${containerEnv:PATH}"
+    },
     "customizations": {
         "vscode": {
             "settings": {
-                "python.defaultInterpreterPath": "${workspaceFolder}/.venv",
+                "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
                 "python.testing.pytestEnabled": true
             }
         }

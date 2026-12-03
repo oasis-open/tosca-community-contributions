@@ -15,7 +15,7 @@ Current effort is directed at creating a complete set of tests for Level 1.
 
 
 ## Set-up
-To run validation on your local machine follow the Set-up instructions below. A more convinient method is to run the validation on Github Codespaces, see [validation on codespaces](../tools/tests/validation_on_codespaces.md)
+To run validation on your local machine follow the Set-up instructions below. A more convenient method is to run the validation on GitHub Codespaces, see [validation on codespaces](validation_on_codespaces.md).
 
 ### Requirements
 

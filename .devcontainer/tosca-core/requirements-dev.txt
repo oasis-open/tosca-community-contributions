@@ -1,2 +1,2 @@
 pytest
-tosca-core
+tosca-core>=1.1
