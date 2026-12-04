@@ -1,0 +1,2 @@
+alias puccini-tosca='docker run --interactive --tty --network=host --volume=puccini:/tmp/floria --volume="$PWD:/work:Z" codeberg.org/tliron/puccini puccini-tosca'
+alias puccini-csar='podman run --interactive --tty --network=host --volume="$PWD:/work:Z" codeberg.org/tliron/puccini puccini-csar'
