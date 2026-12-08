@@ -1,7 +1,7 @@
 {
     "name": "tosca-core validation check",
     "postCreateCommand": {
-        "1": "python -m venv .venv && .venv/bin/python -m pip install -r .devcontainer/tosca-core/requirements-dev.txt",
+        "1": "python -m venv ${containerWorkspaceFolder}/.venv && ${containerWorkspaceFolder}/.venv/bin/python -m pip install -r .devcontainer/tosca-core/requirements-dev.txt",
         "2": "cp ./tools/wrappers/wrapper_tosca-core.py ./tools/wrappers/wrapper.py"
     },
     "remoteEnv": {

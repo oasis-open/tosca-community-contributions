@@ -1,24 +1,17 @@
 {
     "name": "puccini validation check",
     "postCreateCommand": {
-        "1": "python -m venv .venv && .venv/bin/python -m pip install -r .devcontainer/example/requirements-dev.txt",
+        "1": "python -m pip install -r .devcontainer/example/requirements-dev.txt",
         "2": "cp ./tools/wrappers/wrapper_puccini.py ./tools/wrappers/wrapper.py",
-        "3": "docker volume create puccini  && source .devcontainer/puccini/.bashrc"
+        "3": "docker volume create puccini"
     },
     "remoteEnv": {
-        "PATH": "${containerWorkspaceFolder}/.venv/bin:${containerEnv:PATH}"
+        "PATH": "${containerWorkspaceFolder}/${containerEnv:PATH}"
     },
     "customizations": {
         "vscode": {
             "settings": {
-                "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
-                "python.testing.pytestEnabled": true,
-// set terminal to bash and run .bashrc to load aliases
-                "terminal.integrated.defaultProfile.linux": "bash",
-                "terminal.integrated.profiles.linux": {
-                    "bash": {
-                        "path": "/bin/bash",
-                        "args": ["--rcfile", "${workspaceFolder}/.devcontainer/puccini/.bashrc"]
+                "python.testing.pytestEnabled": true
                     }
                 }
             }
