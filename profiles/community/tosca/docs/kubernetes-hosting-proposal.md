@@ -1,0 +1,219 @@
+# What a Kubernetes Resource Is Placed On
+
+*Drafted with an AI assistant (Claude); reviewed and submitted by Chris Lauwers.*
+
+**Status:** Proposal — for discussion. Tracked as I68.
+**Audience:** TOSCA Community.
+**Purpose:** Say which community type a Kubernetes resource is placed on, so that `io.kubernetes`
+can be onboarded by any orchestrator and its resources can reach the cluster they are created in.
+
+**Related documents:** [technology base profile](../technology/base/profile.yaml) — where the
+capability would go · [io.kubernetes:1.37 core](../../../io/kubernetes/1.37/core.yaml) — the
+`Resource` type and its `cluster` requirement · [design-patterns](design-patterns.md) — N10 and
+*One Port, Many Consumers* · [kubernetes-modeling](kubernetes-modeling.md) ·
+[decision-log](../../../../governance/decision-log.md)
+
+---
+
+## Where the question arises
+
+`io.kubernetes` is generated from the Kubernetes OpenAPI specification, and every resource type in
+it derives from one base type, `Resource`. That type declares where a resource is placed:
+
+```yaml
+requirements:
+- cluster:
+    capability: base:Kubernetes
+    node: base:KubernetesCluster
+    relationship: base:ContainedBy
+    count_range: [1, 1]
+interfaces:
+  standard:
+    inputs:
+      kubeconfig: {$get_attribute: [SELF, RELATIONSHIP, cluster, TARGET, kubeconfig]}
+      context:
+        type: string
+        required: false
+      metadata: {$get_property: [SELF, metadata]}
+```
+
+`community.tosca.technology.base` defines `ContainedBy`, which the same requirement names, but
+neither `Kubernetes` nor `KubernetesCluster`. The two names do not resolve, so the profile cannot
+be onboarded as it stands, and regenerating it changes nothing: 1.37 asks for the same two as 1.35.
+What a Kubernetes resource is placed on is a cluster, whoever deploys it, and the community has
+never said which of its own types represents one.
+
+Two things are therefore missing, not one: a name that resolves, and somewhere for the credential
+to be read from. The `kubeconfig` input above reads an attribute of the target that the community
+types do not declare, and `context`, which selects which entry of a kubeconfig to use, is an input
+nothing assigns.
+
+## The case it must cover
+
+- **A resource must authenticate to the cluster it is placed on.** Nothing can be realized without
+  the kubeconfig, token or client certificate, so that fact has to be readable across the `cluster`
+  requirement, in a type, before any template exists.
+- **The cluster may be realized in any number of ways.** A provider may manage it, the same
+  service may install it, or it may be running already and a template may only reference it. The
+  community cannot enumerate the ways, and a realization should not have to derive from a community
+  type to qualify.
+- **The resources are often not placed directly.** They commonly sit inside an application's
+  substituting template, with their `cluster` requirements mapped up to the application node's own
+  requirement, which the outer service binds to a platform. Whatever carries the credential has to
+  work when the requirement is mapped, not only when it is assigned.
+
+## The proposal
+
+**One capability type in `technology.base`, carrying the credentials, named by a requirement that
+leaves the node type out.**
+
+1. **The capability.** `technology.base` gains one capability type derived from `Container`,
+   meaning the ability to host Kubernetes resources. N10 requires a profile to derive a named type
+   rather than use `Container` directly.
+2. **It carries the credentials.** The type declares the kind-keyed map of `CredentialRef` that
+   `core` already defines, with the `kubeconfig` entry. It declares it as a property, so a template
+   can supply the kubeconfig of a cluster that is already running, while the reflected attribute
+   carries what a realization produced.
+3. **The requirement names the capability alone.** `Resource.cluster` asks for that capability and
+   `base:ContainedBy`, which `Container` already admits, and drops `node:`.
+4. **The resource reads through the capability.** `kubeconfig` becomes the `file` of the
+   `kubeconfig` entry and `context` its `name`, which is what `CredentialRef.name` is for: selecting
+   the entry inside a file that holds several.
+5. **A cluster qualifies by advertising the capability.** Nothing derives from a community node
+   type.
+
+```yaml
+# community.tosca.technology.base
+capability_types:
+  KubernetesHosting:
+    description: >-
+      The ability to host Kubernetes resources: the cluster an API object is created
+      in, however that cluster came to exist.
+    derived_from: Container
+    properties:
+      credentials:
+        description: >-
+          How a consumer authenticates to this cluster's API, keyed by credential
+          kind. The `kubeconfig` entry names the file, and its `name` selects a
+          context within it where the file holds more than one. Populated once the
+          cluster is serving, or assigned for a cluster already running.
+        type: map
+        required: false
+        key_schema:
+          type: string
+          validation: {$valid_values: [$value, [kubeconfig]]}
+        entry_schema:
+          type: CredentialRef
+```
+
+```yaml
+# io.kubernetes, on Resource
+requirements:
+- cluster:
+    capability: base:KubernetesHosting
+    relationship: base:ContainedBy
+    count_range: [1, 1]
+interfaces:
+  standard:
+    inputs:
+      kubeconfig:
+        $get_attribute: [SELF, RELATIONSHIP, cluster, CAPABILITY, credentials, kubeconfig, file]
+      context:
+        $get_attribute: [SELF, RELATIONSHIP, cluster, CAPABILITY, credentials, kubeconfig, name]
+      metadata: {$get_property: [SELF, metadata]}
+```
+
+## Why the credential goes on the capability
+
+There are two places a consumer can read a fact about its target from, and they are not
+interchangeable.
+
+- **From the target node.** This resolves only where the requirement names a node type, since the
+  node type is the one thing a requirement guarantees of its target before any template exists. The
+  profile would then need a community Kubernetes cluster node type, and every cluster
+  implementation would derive from it.
+- **From the capability the requirement binds.** This resolves against the capability type and
+  needs nothing else.
+
+The second is what lets the node constraint go, and N13 says the constraint buys nothing in its
+place: capability and requirement mappings do not impose type compatibility, so a node type does
+not make a mapping safer.
+
+It also puts the credential where this profile family already puts credentials. N19 kept the SSH
+kinds on the server platform rather than the platform it hosts, because an SSH login opens the
+host. A kubeconfig opens a cluster's API, so it belongs with the thing that advertises being a
+cluster. And it meets the test in *Best Practices* for deriving a capability type rather than
+restricting a parent: the type needs properties of its own.
+
+## What follows
+
+- **Nothing is published onto a platform node.** §15.1 is explicit that capability and requirement
+  mappings do not propagate values and exist to control topology. That is exactly what is needed
+  here: where an application's realization maps its resources' `cluster` requirements up to the
+  application's own requirement, the mapping stitches each one onto the capability the platform's
+  realization advertises, and the credential is read there. The platform node needs neither an
+  attribute mapping nor a copy of the kubeconfig.
+- **`io.kubernetes` onboards.** With the requirement and the two inputs above, the names resolve
+  and so do both inputs, `context` among them, which nothing assigns today.
+- **Publishing is the realization's business.** A realization that installs a cluster publishes the
+  kubeconfig onto its capability as its configure step produces it; one that references a running
+  cluster has it assigned in the template.
+- **Independent of I43.** Where the implementations live is a separate decision, and this proposal
+  neither settles it nor waits on it.
+
+## Alternatives considered
+
+- **A generic container.** `technology.base` already defines `Container`, so the profile would
+  onboard with one edit. N10 forbids using a base type directly, and the reason applies here:
+  anything advertising `Container` would satisfy a Kubernetes resource's cluster requirement, so a
+  template could place a `Deployment` on a Docker host with nothing to object, and nothing could
+  say "this needs a Kubernetes cluster" for a realization to be selected on.
+- **Drop the `cluster` requirement.** This disconnects every resource from what it runs on, so the
+  graph loses the ordering and propagation that make it a topology, and both the cluster and its
+  credential arrive as service inputs instead.
+- **Keep a node type and put the credential on it.** This works, and it is what `io.kubernetes`
+  means today. The cost is a community Kubernetes cluster node type that every cluster
+  implementation derives from, which is the derivation proliferation this profile family keeps
+  running into.
+
+## Evidence
+
+One orchestrator ships this arrangement for certificate enrolment. A capability carries a
+kind-keyed credentials map and the authority's endpoint; the consumer's requirement names that
+capability and not a node type; the consumer reads what it needs as
+`[SELF, RELATIONSHIP, ca, CAPABILITY, ...]`; and the authority's own operation publishes onto the
+capability through an output mapping. Certificates are issued by a step-ca container and by an OPC
+UA discovery server, two node types with different ancestry.
+
+The same implementation already places Kubernetes resources on an abstract container platform this
+way: the resources sit in an application's substituting template, their `cluster` requirements are
+mapped up to the application's platform requirement, and each relationship is stitched onto the
+capability the platform's realization advertises. Its realizations of that platform include a
+single-node k3s cluster and a two-server kubeadm cluster, which differ only in what the capability
+mapping points at.
+
+## Open questions
+
+1. **The name.** `Kubernetes` leaves the generated profiles untouched; `KubernetesHosting` reads
+   better as a capability.
+2. **Where the credentials map belongs.** On a Kubernetes-specific capability, as proposed, or on a
+   general hosting capability in `technology.base` that the Kubernetes one narrows, mirroring how
+   `Platform` declares the map and `ContainerPlatform` narrows the kinds (N16, N19). The second is
+   tidier if the technology column acquires other hosting capabilities, and premature until it has
+   one.
+3. **Which kinds the `key_schema` admits.** `kubeconfig` alone, as above, or the list N19 settled
+   for `ContainerPlatform`, which also covers a token and a client certificate.
+4. **Whether `io.kubernetes` keeps hand edits.** The `cluster` requirement is generated, so either
+   the generator learns this mapping or the profile carries an edit after each regeneration (I66).
+5. **Whether the specification says enough about a mapped requirement whose target is
+   substituted.** §15.1 gives the purposes of the mappings and §15.5.4 the mapping rules, but
+   neither states that a mapped requirement is resolved into the target's realization when the
+   target's own capability does not match. Implementations do this, and this proposal relies on
+   it, so the TC should say so.
+
+## Decision sought
+
+Adopt (1) to (5): one capability type in `technology.base` derived from `Container`, carrying a
+kind-keyed credentials map with the `kubeconfig` entry, with `Resource.cluster` naming that
+capability and not a node type, and the resource's inputs reading the credential through it. Settle
+the name, and record the open questions that are not settled with it.
