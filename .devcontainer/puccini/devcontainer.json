@@ -1,0 +1,19 @@
+{
+    "name": "puccini validation check",
+    "postCreateCommand": {
+        "1": "python -m pip install -r .devcontainer/puccini/requirements-dev.txt",
+        "2": "cp ./tools/wrappers/wrapper_puccini.py ./tools/wrappers/wrapper.py",
+        "3": "docker volume create puccini"
+    },
+    "remoteEnv": {
+        "PATH": "${containerWorkspaceFolder}/${containerEnv:PATH}"
+    },
+    "customizations": {
+        "vscode": {
+            "settings": {
+                "python.testing.pytestEnabled": true,
+                "python.defaultInterpreterPath": "/usr/local/py-utils/venvs/pytest/bin/python"
+                    }
+                }
+    }
+}
