@@ -1,4 +1,5 @@
 # A wrapper which uses the puccini installed in a docker container as per https://puccini.cloud/install/
+import subprocess
 import sys
 import os
 
@@ -14,8 +15,9 @@ def printJsonResponse(pSuccess, pError, pErrorReason, processor_command, result)
             #"outputs": "not yet implemented"
         },
         "processorResult": {
-            "stdout": result.stdout,
-            "stderr": result.stderr,
+            # replace \n within the output to make it easier to read in the json 
+            "stdout": result.stdout.replace("\n", " "),
+            "stderr": result.stderr.replace("\n", " "),
             "return_code": result.returncode
         }
     }
@@ -23,10 +25,11 @@ def printJsonResponse(pSuccess, pError, pErrorReason, processor_command, result)
 
 def main():
     file_path = sys.argv[1]
-
+    
     ################################################
     # Modify the command below to run the TOSCA processor to be tested
-    processor_command = ["docker", "run", "--network=host", "--volume=puccini:/tmp/floria", "puccini/puccini:latest", "puccini", "compile", f"/data/{file_path}"]  
+    relative_path = os.path.relpath(file_path, os.getcwd())
+    processor_command = ["docker", "run", "--network=host", "--volume=puccini:/tmp/floria", f"--volume={os.getcwd()}:/work:Z", "codeberg.org/tliron/puccini", "puccini-tosca", "compile", f"{relative_path}", "--instantiate"]  
     ################################################
 
     #Initialize variables
@@ -57,14 +60,14 @@ def main():
     # Ensure that each case has a unique matching condition
 
     # Condition if the TOSCA file was processed successfully
-    # first line of stdout is 'Vertex' and the return code is 0 
-    if ((result.stdout.startswith('Vertex\n'))) and (result.returncode == 0):
+    # the return code is 0 and stderr is empty
+    if (result.returncode == 0) and (result.stderr == ""):
         pSuccess = True
         printJsonResponse(pSuccess, pError, pErrorReason, processor_command, result)
         sys.exit(0)
     # Condition if the file was not valid TOSCA
-    # first line of stdout is 'TOSCA Errors' and the return code is 0
-    elif (result.stdout.startswith('TOSCA Errors\n')) and (result.returncode == 0):
+    # first line of stderr is 'TOSCA Errors' and the return code is 1
+    elif (result.stderr.startswith('TOSCA Errors\n')) and (result.returncode == 1):
         pError = True
         pErrorReason = "InvalidTOSCA"
         printJsonResponse(pSuccess, pError, pErrorReason, processor_command, result)
@@ -78,12 +81,13 @@ def main():
     #     printJsonResponse(pSuccess, pError, pErrorReason, processor_command, result)
     #     sys.exit(2)
     # Condition if the TOSCA file could not be found or read
-    # Stdout contains 'CSAR Errors' and 'URL: unreachable:'
-    elif (result.stdout.startswith('CSAR Errors\n')) and (result.stdout.contains('URL: unreachable:\n')):
-        pError = True
-        pErrorReason = "CannotReadFile"
-        printJsonResponse(pSuccess, pError, pErrorReason, processor_command, result)
-        sys.exit(3)
+    # Stderr contains 'CSAR Errors' and 'URL: unreachable:'
+    elif (result.stderr.startswith('CSAR Errors\n')):
+        if 'URL: unreachable' in result.stderr:
+            pError = True
+            pErrorReason = "CannotReadFile"
+            printJsonResponse(pSuccess, pError, pErrorReason, processor_command, result)
+            sys.exit(3)
     else:
         print(f"Wrapper got error from processor: An unknown error occurred with exit code {result.returncode}, error {result.stderr}, and stdout {result.stdout}")
         pError = True
