@@ -596,6 +596,75 @@ from its rules and is documented on Tal's own pages; Chris recalled a post of it
 repository, though none was found there afterwards. Chris suggested taking it up next week, policies
 being the part of TOSCA most in need of work.
 
+**2026-12-09** (Chris, Roberto, and Jay DesLauriers of the University of Westminster, who intends
+to attend regularly from now on). Jay's *Swarmchestrate* project wraps up early in 2027 and runs a
+dialect of TOSCA 1.3 with some 2.0 in it; he is adopting 2.0 proper for one or two use cases and
+will try the community profiles against his own orchestrator, whose implementations are Python
+functions, referenced directly or through a drop-in module. Chris set out the model continuum for
+his benefit, the 0.1 release and the 0.2 in progress, and the paper he is writing with Roberto,
+Damien Palacio and Oliver Kopp on these levels of abstraction and what infrastructure as code
+gains from them. The community has two Kubernetes profiles before it: `io.kubernetes`, generated
+from the Kubernetes OpenAPI specification with `any2tosca` and then post-processed by hand, since
+Kubernetes expresses through labels what TOSCA expresses as relationships; and Tal's `io.krm`,
+which models the resource model largely as capability types. Roberto is to review `io.krm` in a
+later meeting. Chris restated why he is against a directory per orchestrator: a profile should be
+standard TOSCA that any compliant parser validates, and that one orchestrator can run it is an
+artifact of someone having written implementations for it, which belongs apart from the profile.
+
+Since 12-02: Paul Jordan's test suite now runs in GitHub Codespaces against `tosca-core`, so
+nothing has to be installed locally, and an error-mapping fault that had made the wrapper report
+incorrect results is fixed; coverage is around half to three fifths of the specification, and he
+expects to finish the suite over the next couple of months. Tal's two issues on node filters are
+tracked as I70 and I71 for the TC, Chris disagreeing with both. Roberto meets Tal and Damien in
+Rome on 12-10 and will ask Tal to join these meetings, where his implementation bears on
+implementing files, the `$if` function and policies.
+
+**A capability answers I68, and the name is settled** (N28). Chris laid out why `io.kubernetes`
+does not validate as published: every resource requires a cluster by a capability and a node type
+that came from his own profiles, which the community never defined, and the Ubicity implementation
+reads the kubeconfig credentials across that requirement so its artifacts can reach the cluster.
+What a replacement has to cover is that clusters may be realized in many ways, that it should not
+assume a particular node type for modeling one, that the credentials must be reachable, and that
+placement decided at the abstract level must propagate through substitution mappings in the
+ordinary way. The answer agreed is a capability type alone in `technology.base`, derived from
+`Container`, carrying the credentials as properties, with the `cluster` requirement naming the
+capability and leaving the node type out, so the credentials are read from the capability
+directly. Roberto: *"I like very much the fact that we are putting the credentials into the
+capability... this can help in avoiding the proliferation of different node types."* On the name,
+`Kubernetes` alone does not say whether the service, the cluster or the capability is meant, so
+the capability is `KubernetesHosting`.
+
+**The same argument may generalize** (I73). Roberto asked whether the control plane's address
+belongs on the capability beside the credentials, since reaching a cluster needs both. For
+Kubernetes the kubeconfig happens to carry the address, which Chris called cheating a little, and
+he took the question further: if a hosting capability carries the credentials, then a server
+platform's SSH login is the same case rather than a special one, and `mgmt-address` can leave the
+platform node type as well. Both agreed the shape is a general hosting capability carrying both,
+with `KubernetesHosting` a specialization of it, each specialization narrowing the credential
+kinds it accepts. Chris will update the proposal, prototype it against his own profiles to find
+what gets in the way, and bring it back on 12-16.
+
+**Implementing files for operations did not advance** (I43). Chris showed the configured form
+working for functions, a file naming `community.tosca.core` with `implements` that restates each
+function with an implementation and nothing else, and explained why the language needs it: an
+interface operation declared in a profile can only receive an implementation through a derived
+type, so a consumer has to publish a profile of its own to supply one, when implementations belong
+at the instance level of the continuum. Extending it to operations is the second half of getting
+`io.kubernetes` free of implementations, and neither had worked through it. Roberto has started
+the proposal and will comment on 12-16; Chris may prototype before then. Asked how each
+orchestrator implements things, the three paradigms are an artifact type per technology with a
+processor behind it, as Ubicity does for Bash, Python, Ansible and Terraform; WebAssembly almost
+throughout, as Tal's Cotaloon does; and Python packages, as Swarmchestrate does. Chris: *"one is
+just a proof case, two is alternatives, and three becomes a pattern."*
+
+**Policies wait for 2027** (I72). Chris pointed to the two dozen issues and discussions now
+labelled across both repositories, and both put the work early in 2027, the language standing to
+gain more from policy support than from anything else on the list. Roberto will read through them
+and is trying to bring Tal into it.
+
+One more meeting on 12-16, aiming to wrap up the `io.kubernetes` work, and then a break until
+January.
+
 *This narrative skips 2026-07-22, 2026-08-05 and 2026-08-12, whose decisions are recorded in
 [decision-log.md](decision-log.md) (A7, D10–D12, I26) but were never written up here.*
 
@@ -630,7 +699,9 @@ being the part of TOSCA most in need of work.
   scenarios, the system/admin/device-view organizing principle.
 - **Angelo / Domenico** — abstraction simplification, Kubernetes cluster
   provisioning, ingress.
-- **Jay & Prachi (Westminster)** — *Swarmchestrate*; OpenAPI→TOSCA tooling.
+- **Jay DesLauriers & Prachi (Westminster)** — *Swarmchestrate*; OpenAPI→TOSCA tooling. Jay
+  returned on 2026-12-09, adopting TOSCA 2.0 for the project's final use cases and intending to
+  attend regularly.
 - **Stefano** — infrastructure reverse-engineering and visualization; CloudNet
   tools; an analysis of TOSCA repositories, with Tal. **Mohamed (Telefonica)**, **Paul Jordan** (spec test cases) — newer
   / peripheral contributors.
