@@ -30,7 +30,7 @@ wrapper_path = _find_wrapper()
 @pytest.mark.network
 class TestWrapperProgram(unittest.TestCase):
 
-    def test_wrapper_with_version_yaml(self):
+    def test_wrapper_with_yaml(self):
         command = (f'python3 {wrapper_path} {tosca_file_path}')
         result = subprocess.run(command, capture_output=True, text=True, shell=True)
         self.assertEqual(result.returncode, 0, 
