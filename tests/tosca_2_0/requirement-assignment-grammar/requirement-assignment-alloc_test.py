@@ -29,4 +29,4 @@ class TestWrapperProgram(unittest.TestCase):
         result = subprocess.run(command, capture_output=True, text=True, shell=True)
         # Expected pass
         self.assertEqual(result.returncode, 0,
-                         f"Expected return code 0, but got {result.returncode} with message\n {result.stdout}")
+                         f"Expected return code 0, but got {result.returncode} with message\n {result.stdout} {result.stderr}")

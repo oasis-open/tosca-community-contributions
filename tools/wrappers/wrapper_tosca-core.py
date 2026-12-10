@@ -106,7 +106,7 @@ def main():
         pError = True
         pErrorReason = "InvalidTOSCA"
         printJsonResponse(pSuccess, pError, pErrorReason, processor_command, result)
-        sys.exit(1)
+        sys.exit(10)
     # Exit status 0 means every target was valid; not_checked does not affect ok.
     elif (
         result.returncode == 0

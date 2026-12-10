@@ -81,7 +81,7 @@ def main():
         pError = True
         pErrorReason = "InvalidTOSCA"
         printJsonResponse(pSuccess, pError, pErrorReason, processor_command, result)
-        sys.exit(1)
+        sys.exit(10)
     else:
         print(f"Wrapper got error from processor: An unknown error occurred with exit code {result.returncode}, error {result.stderr}, and stdout {result.stdout}")
         pError = True

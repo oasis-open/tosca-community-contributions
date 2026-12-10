@@ -18,5 +18,5 @@ class TestWrapperProgram(unittest.TestCase):
         command = f'python3 {wrapper_path} {tosca_file_path}'
         result = subprocess.run(command, capture_output=True, text=True, shell=True)
         # Expected fail
-        self.assertEqual(result.returncode, 1,
-                         f"Expected return code 1, but got {result.returncode} with message\n {result.stdout}")
+        self.assertEqual(result.returncode, 10,
+                         f"Expected return code 10, but got {result.returncode} with message\n {result.stdout} {result.stderr}")

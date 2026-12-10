@@ -72,7 +72,7 @@ def main():
         pErrorReason = "InvalidTOSCA"
         printJsonResponse(pSuccess, pError, pErrorReason, processor_command, result)
 
-        sys.exit(1)
+        sys.exit(10)
     # Condition if the file was valid TOSCA but the content could not be processed
     # puccini ouput does not distingish this condition.
     # elif ((result.returncode == 1) and (result.stdout == "TOSCA file is valid but not deployable\n")):
