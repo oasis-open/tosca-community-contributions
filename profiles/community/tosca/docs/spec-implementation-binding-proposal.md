@@ -5,9 +5,11 @@
 **Status:** Proposal — for discussion. Tracked as I9, I43 and I55.
 **Audience:** TOSCA Community, and the OASIS TOSCA Technical Committee for the grammar in
 Sections 1 to 5.
-**Purpose:** Let a technology-independent profile declare functions and operations with no
-implementations, and let each orchestrator supply its own, without deriving new types, without
-the service template author expressing anything, and without any orchestrator being expected to
+**Purpose:** Let a technology-independent profile carry what a service template is written
+against -- node types with their properties, requirements and attributes, and named function
+signatures -- and let each orchestrator supply what only it can: the implementations behind those
+signatures, and the interfaces its engine drives, with their operations and parameters. Nothing is
+derived, the service template author expresses nothing, and an orchestrator is never expected to
 support an execution environment it does not have.
 **Normative impact:** New grammar. Every document valid today stays valid: the constructs are
 optional, and nothing about existing implementation definitions changes.
@@ -31,8 +33,10 @@ Of the TC:
 
 1. **Give a function signature a name**, so that something other than its position in a list can
    address it.
-2. **Add an `implements` keyname**: a TOSCA file that names a profile it implements may only add
-   implementations to that profile's definitions, written in the grammar that declared them.
+2. **Add an `implements` keyname**: a TOSCA file that names a profile it implements may add
+   implementations to that profile's definitions, written in the grammar that declared them, and
+   may declare interfaces on that profile's types, with the operations and parameters its engine
+   drives. It may do nothing else.
 3. **Let a processor be configured with implementing files** that apply wherever the profile they
    implement is imported, so that a service template imports the technology-independent profile
    and nothing else.
@@ -42,6 +46,12 @@ Of the community:
 4. **`core` ships signatures only**, as D16 decided for the `0.2`, and each orchestrator supplies
    its implementations for the execution environment it already runs, in a file that implements
    `core`.
+5. **A technology profile does not declare interfaces, and therefore no artifact types either.**
+   A Kubernetes `Deployment` is modelled by its properties, its requirements and its attributes.
+   Which operations bring it into being, what they are given and what they report, is each
+   orchestrator's to declare in a file that implements the profile. An artifact type is named from
+   `implementation` and nowhere else, so a profile with no implementations has nothing to name one
+   for.
 
 ## What the specification says today
 
@@ -231,47 +241,95 @@ functions:
 
 ## 4. Operations
 
+A function and an operation are called from opposite sides. A template author writes
+`$to_uppercase: [name]` and depends on what comes back, so a function's signature is part of the
+model and belongs with the function's declaration. An operation is called by the orchestrator,
+in a workflow the orchestrator generated, and a template author names one only to override it.
+What an operation is given and what it reports is a matter between an engine and its own
+implementation, and those two ship together.
+
+So an implementing file may declare an interface that the implemented profile's type leaves
+undeclared, with its operations, their parameters and their implementations:
+
 ```yaml
 tosca_definitions_version: tosca_2_0
-profile: io.kubernetes.wasm:1.36
-implements: io.kubernetes:1.36
+profile: io.kubernetes.ubicity:1.37
+implements: io.kubernetes:1.37
+
+imports:
+  - profile: com.ubicity.base:3.0
+    namespace: ubct
+
+node_types:
+  Deployment:
+    interfaces:
+      standard:
+        type: ubct:Standard
+        inputs:
+          kubeconfig:
+            $get_attribute: [SELF, RELATIONSHIP, cluster, TARGET, credentials, kubeconfig, file]
+        operations:
+          create:
+            inputs:
+              spec: {$get_property: [SELF, spec]}
+            outputs:
+              spec: [SELF, spec]
+              status: [SELF, status]
+            implementation:
+              primary: {type: ubct:Bash, file: artifacts/deployment/create.sh}
+          delete:
+            implementation:
+              primary: {type: ubct:Bash, file: artifacts/deployment/delete.sh}
+```
+
+The implemented profile declares `Deployment`'s properties, its `cluster` requirement and its
+attributes, and stops there. A second orchestrator's file declares its own interface, under its
+own interface type, with the parameters its plugin expects: the kubeconfig's content rather than
+a path to it, a bearer token rather than a kubeconfig, a result read field by field rather than
+a whole object. Neither file refines the other, and the profile holds no compromise between them.
+
+This is what makes a technology profile independent in practice rather than in principle. A
+profile that declares `create`'s inputs has already chosen how credentials reach an
+implementation and what an implementation reports back. An orchestrator whose implementation
+needs them otherwise must edit the profile, which is the fork this proposal exists to prevent.
+The operation names an engine looks for are then its own: a processor's workflow generator and
+its implementing file agree because the same party writes both, where today they agree because
+every party accepts the names a shared profile happens to use.
+
+An operation a profile does declare is refined as before, and the file supplies `implementation`
+alone, matching the declaration rather than redefining it (Section 7). A profile declares an
+operation when its parameters are part of what it models, so that every implementation matches
+them -- a controller's firmware upgrade takes an image and reports a version whoever runs it:
+
+```yaml
+tosca_definitions_version: tosca_2_0
+profile: com.example.device.wasm:1.0
+implements: com.example.device:1.0
 
 imports:
   - profile: com.example.wasm:1.0
     namespace: wasm
 
 node_types:
-  Deployment:
+  Controller:
     interfaces:
-      Kubernetes:
+      Firmware:
         operations:
-          create:
-            implementation: &kubernetes
+          upgrade:
+            implementation:
               primary:
                 type: wasm:WasmPlugin
-                file: artifacts/kubernetes-1.36.wasm
-          delete:
-            implementation: *kubernetes
-          apply:
-            implementation: *kubernetes
-  Service:
-    interfaces:
-      Kubernetes:
-        operations:
-          create:
-            implementation: *kubernetes
-          delete:
-            implementation: *kubernetes
+                file: artifacts/firmware.wasm
 ```
 
-An implementing file refines an operation where a node or relationship type uses its interface,
-never in an interface type. §11.4 forbids an implementation in an interface type definition,
-refinement included, because no node or node type context exists there, and an implementing file
-has no more context than the declaration had. An implementation that every node type using an
-interface shares is therefore written once and repeated per type with YAML aliases.
+An implementing file declares and refines operations where a node or relationship type uses an
+interface, never in an interface type. §11.4 forbids an implementation in an interface type
+definition, refinement included, because no node or node type context exists there, and an
+implementing file has no more context than the declaration had. An implementation that every node
+type using an interface shares is therefore written once and repeated per type with YAML aliases.
 
 The node type is the site §11.4 permits, but today only a derived type or a service template
-reaches it. In an implementing file the refinement creates no type: `Deployment` is still the
+reaches it. In an implementing file the entry creates no type: `Deployment` is still the
 implemented profile's `Deployment`, so a template that names it, and a substitution that matches
 it, are unchanged.
 
@@ -318,32 +376,100 @@ Two consequences follow for `core`:
   execution environment, which argues against the community repository hosting them; one for a
   single orchestrator is still a useful example of the convention (I9).
 
+The technology base follows `core`. `community.tosca.technology.base` declares nine types, and
+three of them exist only to serve implementations: a six-operation `Standard`, a `Bash` artifact
+type, and a `Root` whose entire content is the assignment of that `Standard`. The fifth ask above
+is that a technology profile declares neither interfaces nor artifact types. This is what that
+leaves behind:
+
+- **`Bash` goes.** An artifact type is named from `implementation` and nowhere else, so this
+  profile has nothing to name it from. An orchestrator declares the artifact types it executes,
+  which is where the one property this `Bash` lacks already lives: Ubicity's carries
+  `credentials`, a `NamedCredentialRef` per credential kind, read when `host` is set.
+- **`Root` goes too.** Its content was the assignment, and the property that might have replaced
+  it belongs elsewhere. An orchestrator's base profile is the right home for a `name`: the
+  abstract column declares one on `Base` because an abstract node is a placeholder with no API of
+  its own, so a name is the only identity it has, where a technology node models a real resource
+  that already carries whatever identity its own API gives it. `io.kubernetes`'s `Resource` has
+  `metadata.name`, and an inherited `name` beside it would be a second identity that TOSCA
+  provides no way to remove. Fifteen technology node types across the Ubicity profiles declare a
+  `name` for themselves today, in `com.ubicity.infra`, `com.ubicity.kubernetes` and
+  `com.ubicity.net`, inconsistently: most a bare string, one `required: true`, one with a
+  description of its own. They collapse onto one declaration on that profile's own root, which is
+  also where it reaches them without any change here.
+- **`Standard` stays, as an interface type the community offers** rather than one a root imposes.
+  An implementing file assigns it where its engine's lifecycle matches, which is convergence where
+  today there is a fork: Ubicity's own `Standard` matches this one operation for operation and
+  differs only by a seventh, `collect`, which belongs in an interface of its own under this
+  proposal. The argument against is that nothing in the community profiles would then use it, and
+  that operation names are an engine's business for the same reason their parameters are. Deleting
+  it is coherent; it leaves each engine to spell its lifecycle alone.
+
+What remains is seven types: three capability roots, three relationship roots, and `Standard`
+offered. No node types, and nothing that serves an implementation.
+
+An orchestrator's own base profile then extends this one the way `com.ubicity.core` extends
+`core`, by adding names rather than shadowing them, which needs an import without a namespace and
+so needs the two profiles to share none. `com.ubicity.base` shares nine names today, and every one
+of them resolves: its `Container`, `Feature` and `Partner` are already identical; its
+`ContainedBy`, `DependsOn` and `AssociatesWith` differ only by an interface assignment that moves
+to an implementing file; its `Standard` differs only by `collect`; and its `Root` and its `Bash`
+stop colliding when this profile drops both names. Seven of the nine become deletions on the
+orchestrator's side and two on the community's, and what is left is additive: a `Root` that
+declares `name` and is the one place the orchestrator's own lifecycle interface attaches, the
+artifact types it executes, and the capability and relationship types it adds. Deriving instead,
+under a namespace, would put nine shadowed names in one import graph, each told from the
+community's by a prefix alone, which is the arrangement `com.ubicity.abstract.platform` has to
+accept because it genuinely refines what it imports, and which this profile can avoid.
+
+The abstract column is a separate question, and its `name` is not in doubt for the reason above.
+Its `Base` declares a `Standard` of its own, with three operations rather than six, and survives
+on `name`, `technology` and its `host` requirement whatever becomes of that assignment.
+
 ## 7. Rules that need to be decided
 
+- **Derivation carries an entry, and this decides whether the design is practical.** A type
+  deriving from one whose interface an implementing file declared inherits that declaration.
+  `io.kubernetes:1.37` has 67 node types, of which 40 descend from its `Resource`, so with the
+  rule a file declares the interface and its shared inputs once on `Resource` and adds an
+  implementation only to the types it implements, five of them today. Without the rule it repeats
+  the declaration 40 times. The remaining 27 derive from nothing, so they need an entry each
+  either way, which argues for finishing that profile's inheritance rather than against the rule.
+  Whether an implementing file may refine a type the implemented profile itself imports from
+  elsewhere is the same question from the other side, and the same answer serves.
 - **A function implementation at its declaration.** Operations may not carry one where they are
   declared (§11.4). Aligning functions with them would make an implementation reach a function
   only by refinement, and would break any profile that ships function implementations today.
-- **Conflicts.** Two implementing files refining the same definition are an error, rather than
-  resolved by a precedence rule. A precedence
-  rule would make the effective implementation depend on import order or on what happens to be
-  installed, where the point of the design is that a model means one thing. Files refining
-  disjoint parts of one profile do not conflict.
+- **Conflicts.** Two implementing files refining the same definition, or declaring the same
+  interface on the same type, are an error, rather than resolved by a precedence rule. A
+  precedence rule would make the effective implementation depend on import order or on what
+  happens to be installed, where the point of the design is that a model means one thing. Files
+  refining disjoint parts of one profile do not conflict.
 - **Templates.** Whether a template may still override an implementation an implementing file
   supplies. Allowing it keeps §11.5's behavior; forbidding it keeps the choice out of the model
   entirely.
-- **Permitted keynames.** `implementation` only, including an artifact's own `properties`, with
-  the keynames that lead to it. Arguments, results, inputs and outputs, descriptions and metadata
-  belong to the implemented profile and are matched rather than redefined.
-- **Artifact types.** Whether an implementing file may declare the artifact types its
-  implementations name, or must import them as Section 2 has it.
+- **Permitted keynames.** In a refinement, `implementation` only, including an artifact's own
+  `properties`, with the keynames that lead to it: arguments, results, inputs and outputs,
+  descriptions and metadata belong to the implemented profile and are matched rather than
+  redefined. In an interface the implemented profile leaves undeclared, the implementing file
+  supplies all of them, since it is the declaration.
+- **Artifact types.** An implementing file declares the artifact types its implementations name,
+  or imports them from its own orchestrator's profile as Section 2 has it. They cannot be left to
+  the implemented profile, which has no implementation to name one from, and a profile that
+  declared one anyway would be asserting the execution environment that Section 8 says a processor
+  owes nobody.
 - **Artifact paths.** `file` is relative to the implementing file's own archive root, not the
   implemented profile's.
-- **Validation.** An entry naming an entity, interface, operation, function or signature the
-  implemented profile does not define is an error, detectable when the file is onboarded, without
-  a service template.
-- **Refinement and derivation.** Whether a type that another profile derives from a refined type
-  inherits the implementation, and whether an implementing file may refine a type that the
-  implemented profile itself imports from elsewhere.
+- **Validation.** An entry naming an entity, function or signature the implemented profile does
+  not define is an error, detectable when the file is onboarded, without a service template. An
+  interface entry is a refinement where the type assigns that interface and a declaration where it
+  does not, and an operation entry under a refined interface must name an operation that interface
+  declares. Declaring an interface under a name the type already assigns is an error rather than a
+  declaration.
+- **What an implementing file may declare.** Interfaces on the implemented profile's node and
+  relationship types, and the supporting definitions its own implementations need. Node types,
+  properties, requirements, capabilities and attributes belong to the implemented profile, so a
+  file that would add one of those is asking to be a profile instead.
 - **Versions.** `implements` names one version of a profile, so a new version needs its own
   implementing file, and a template importing a version with none is in the position of a
   processor with none.
@@ -364,7 +490,10 @@ Two consequences follow for `core`:
 - **No obligation on a processor** to support any particular artifact type, or to accept
   configured implementing files. A processor executes what it executes.
 - **No change to the contract.** An implementing file cannot alter a signature, an operation's
-  parameters, or anything else a consumer depends on.
+  parameters, or anything else a consumer depends on. Declaring an interface the implemented
+  profile leaves undeclared adds rather than alters: a template naming only the profile's own
+  definitions runs wherever the profile is implemented, and one naming a declared interface is
+  specific to the orchestrator whose file declares it.
 - **No preprocessing.** Selecting an implementation is a processor decision at parse or run time,
   not a textual variant of the file.
 - **No import of an implementing file.** Importing one would put the choice of implementation
