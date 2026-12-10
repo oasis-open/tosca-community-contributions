@@ -494,7 +494,13 @@ becomes of that assignment.
   or imports them from its own orchestrator's profile as Section 2 has it. They cannot be left to
   the implemented profile, which has no implementation to name one from, and a profile that
   declared one anyway would be asserting the execution environment that Section 8 says a processor
-  owes nobody.
+  owes nobody. Where they are imported, that profile should depend on nothing beyond the profile
+  being implemented, so that an implementing file cannot observe its own binding through its own
+  imports. An orchestrator's whole base profile is the wrong thing to reach for here: it imports
+  the implemented profile and carries everything else along, placing content between the
+  implemented profile and the binding that may call what the binding supplies. A profile holding
+  only the artifact types the orchestrator can execute keeps that path empty, and is the smallest
+  thing an implementing file ever needs.
 - **Artifact paths.** `file` is relative to the implementing file's own archive root, not the
   implemented profile's.
 - **Validation.** An entry naming an entity, function or signature the implemented profile does
