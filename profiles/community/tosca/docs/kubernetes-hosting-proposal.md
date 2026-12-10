@@ -2,7 +2,7 @@
 
 *Drafted with an AI assistant (Claude); reviewed and submitted by Chris Lauwers.*
 
-**Status:** Proposal — for discussion. Tracked as I68.
+**Status:** Proposal — for discussion. Tracked as I68. Prototyped and deployed; see *Evidence*.
 **Audience:** TOSCA Community.
 **Purpose:** Say which community type a Kubernetes resource is placed on, so that `io.kubernetes`
 can be onboarded by any orchestrator and its resources can reach the cluster they are created in.
@@ -64,16 +64,19 @@ nothing assigns.
 
 ## The proposal
 
-**One capability type in `technology.base`, carrying the credentials, named by a requirement that
-leaves the node type out.**
+**One capability type in `technology.base`, carrying what a consumer reads across the requirement,
+named by a requirement that leaves the node type out.**
 
 1. **The capability.** `technology.base` gains one capability type derived from `Container`,
    meaning the ability to host Kubernetes resources. N10 requires a profile to derive a named type
    rather than use `Container` directly.
-2. **It carries the credentials.** The type declares the kind-keyed map of `CredentialRef` that
-   `core` already defines, with the `kubeconfig` entry. It declares it as a property, so a template
-   can supply the kubeconfig of a cluster that is already running, while the reflected attribute
-   carries what a realization produced.
+2. **It carries what a consumer reads across the requirement.** The type declares the kind-keyed
+   map of `CredentialRef` that `core` already defines, with the `kubeconfig` entry, and the version
+   of the API the hosting serves. Each is a property, so a template can supply the kubeconfig and
+   pin the version of a cluster that is already running, while the reflected attributes carry what
+   a realization produced or discovered. The list is not a matter of convenience: a fact a consumer
+   needs and the capability omits is unreachable, because a requirement naming no node type leaves
+   nothing to read it from.
 3. **The requirement names the capability alone.** `Resource.cluster` asks for that capability and
    `base:ContainedBy`, which `Container` already admits, and drops `node:`.
 4. **The resource reads through the capability.** `kubeconfig` becomes the `file` of the
@@ -104,6 +107,15 @@ capability_types:
           validation: {$valid_values: [$value, [kubeconfig]]}
         entry_schema:
           type: CredentialRef
+      version:
+        description: >-
+          The Kubernetes version the advertised hosting serves. Left unset, the
+          realization serves whatever version it has or discovers and the reflected
+          attribute carries the one actually served; assigned, the realization must
+          serve that version. A consumer reads it to decide what the API it is about
+          to use supports.
+        type: string
+        required: false
 ```
 
 ```yaml
@@ -123,7 +135,7 @@ interfaces:
       metadata: {$get_property: [SELF, metadata]}
 ```
 
-## Why the credential goes on the capability
+## Why these facts go on the capability
 
 There are two places a consumer can read a fact about its target from, and they are not
 interchangeable.
@@ -138,6 +150,14 @@ interchangeable.
 The second is what lets the node constraint go, and N13 says the constraint buys nothing in its
 place: capability and requirement mappings do not impose type compatibility, so a node type does
 not make a mapping safer.
+
+Prototyping turned the first bullet from a preference into a rule. Dropping `node:` from a
+requirement made every `[SELF, RELATIONSHIP, <req>, TARGET, <name>]` read across it fail at
+onboarding, with the implementation reporting the value as not found: a target reached through a
+capability alone has no node type for the name to resolve against. So the choice between the two
+bullets is not made once for the credential. It is made for every fact a consumer needs, and the
+answer is the same each time, because the first option stops existing the moment the node
+constraint goes.
 
 It also puts the credential where this profile family already puts credentials. N19 kept the SSH
 kinds on the server platform rather than the platform it hosts, because an SSH login opens the
@@ -192,6 +212,30 @@ capability the platform's realization advertises. Its realizations of that platf
 single-node k3s cluster and a two-server kubeadm cluster, which differ only in what the capability
 mapping points at.
 
+That implementation then prototyped this proposal directly, in its own profiles rather than in this
+one, and deployed it. `Resource.cluster` named the capability with no `node:`, the relationship
+became `ContainedBy`, the credentials moved from the cluster node type onto the capability, and the
+resource read `kubeconfig` and `context` through it exactly as the snippet above shows. An nginx
+service deployed onto a single-node k3s cluster and tore down again, in three minutes, so the
+arrangement onboards, binds and runs rather than merely validating.
+
+The prototype also produced the negative result that generalizes the proposal. Its first attempt
+failed to onboard, on a different consumer: a KubeVirt installation whose requirement had lost its
+node type still read the cluster's `version` from the target node, which no longer resolved.
+The version then moved onto the capability under the same
+property-and-attribute reading the credentials get, which is the arrangement item 2 proposes; that
+move validates statically and has yet to be exercised by a second deployment, so the run reported
+above is evidence for the credential and for the requirement, not for the version. Credentials were
+the fact everyone expected to move. The version was found by building it, which is the reason item 2
+is phrased as a rule rather than a list.
+
+Two limits are worth stating. The capability lived in the implementation's own profile, so the
+prototype tested the mechanism and not the placement: a capability deriving from *this* profile's
+`Container` is not reachable by an implementation's own `ContainedBy` until the implementation
+adopts this profile, which makes adoption a prerequisite for testing the proposal as written. And
+one consumer in that implementation needs a version it has no way to supply yet, which is a defect
+in that profile rather than in this proposal.
+
 ## Open questions
 
 1. **The name.** `Kubernetes` leaves the generated profiles untouched; `KubernetesHosting` reads
@@ -205,7 +249,13 @@ mapping points at.
    for `ContainerPlatform`, which also covers a token and a client certificate.
 4. **Whether `io.kubernetes` keeps hand edits.** The `cluster` requirement is generated, so either
    the generator learns this mapping or the profile carries an edit after each regeneration (I66).
-5. **Whether the specification says enough about a mapped requirement whose target is
+5. **What else a hosting capability has to carry.** Under a node type a consumer could reach
+   anything the node declared, so the node's property list could grow as consumers appeared. Under
+   a capability every fact a consumer will ever read has to be on the capability, and adding one
+   later changes a community type that implementations have already adopted. Credentials and the
+   version are the two the prototype found. The TC should decide whether to enumerate more now, or
+   accept that the type will be revised as consumers arrive.
+6. **Whether the specification says enough about a mapped requirement whose target is
    substituted.** §15.1 gives the purposes of the mappings and §15.5.4 the mapping rules, but
    neither states that a mapped requirement is resolved into the target's realization when the
    target's own capability does not match. Implementations do this, and this proposal relies on
@@ -214,6 +264,7 @@ mapping points at.
 ## Decision sought
 
 Adopt (1) to (5): one capability type in `technology.base` derived from `Container`, carrying a
-kind-keyed credentials map with the `kubeconfig` entry, with `Resource.cluster` naming that
-capability and not a node type, and the resource's inputs reading the credential through it. Settle
-the name, and record the open questions that are not settled with it.
+kind-keyed credentials map with the `kubeconfig` entry and the version the hosting serves, with
+`Resource.cluster` naming that capability and not a node type, and the resource's inputs reading
+the credential through it. Settle the name, and record the open questions that are not settled
+with it.
