@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 
 here = os.path.dirname(os.path.abspath(__file__))
-tosca_file_path = here + '/invalid_dsl_definitions.yaml'
+tosca_file_path = here + '/dsl_definitions-invalid-scalar.yaml'
 def _find_wrapper():
     d = os.path.dirname(os.path.abspath(__file__))
     while d != os.path.dirname(d):
