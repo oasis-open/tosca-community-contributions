@@ -249,7 +249,12 @@ What an operation is given and what it reports is a matter between an engine and
 implementation, and those two ship together.
 
 So an implementing file may declare an interface that the implemented profile's type leaves
-undeclared, with its operations, their parameters and their implementations:
+undeclared, naming an interface type of its own and refining that type's operations with the
+parameters and the implementations it needs. The operations originate in the interface type, the
+only place a new one may be defined (§11.4), and a node type's interface definition refines them
+(§11.2). What it adds is what an interface type cannot hold -- an implementation, and an output's
+mapping onto an attribute -- together with any interface-level input it needs, which §11.2 lets
+an interface definition declare outright:
 
 ```yaml
 tosca_definitions_version: tosca_2_0
@@ -494,13 +499,7 @@ becomes of that assignment.
   or imports them from its own orchestrator's profile as Section 2 has it. They cannot be left to
   the implemented profile, which has no implementation to name one from, and a profile that
   declared one anyway would be asserting the execution environment that Section 8 says a processor
-  owes nobody. Where they are imported, that profile should depend on nothing beyond the profile
-  being implemented, so that an implementing file cannot observe its own binding through its own
-  imports. An orchestrator's whole base profile is the wrong thing to reach for here: it imports
-  the implemented profile and carries everything else along, placing content between the
-  implemented profile and the binding that may call what the binding supplies. A profile holding
-  only the artifact types the orchestrator can execute keeps that path empty, and is the smallest
-  thing an implementing file ever needs.
+  owes nobody.
 - **Artifact paths.** `file` is relative to the implementing file's own archive root, not the
   implemented profile's.
 - **Validation.** An entry naming an entity, function or signature the implemented profile does
@@ -509,10 +508,20 @@ becomes of that assignment.
   does not, and an operation entry under a refined interface must name an operation that interface
   declares. Declaring an interface under a name the type already assigns is an error rather than a
   declaration.
-- **What an implementing file may declare.** Interfaces on the implemented profile's node and
-  relationship types, and the supporting definitions its own implementations need. Node types,
-  properties, requirements, capabilities and attributes belong to the implemented profile, so a
-  file that would add one of those is asking to be a profile instead.
+- **What an implementing file may declare, and what it may import.** Interfaces on the
+  implemented profile's node and relationship types, and the supporting definitions its own
+  implementations need. Node types, properties, requirements, capabilities and attributes belong
+  to the implemented profile, so a file that would add one of those is asking to be a profile
+  instead. The supporting definitions are of two kinds: the interface types its interfaces name,
+  which it cannot do without, since a new operation may be defined only in an interface type
+  (§11.4), and the artifact types its implementations name. Where it imports them rather than
+  declaring them, the profile it imports should depend on nothing beyond the implemented profile
+  and what that profile itself imports, so that an implementing file cannot observe its own
+  binding through its own imports. An orchestrator's whole base profile fails that test: it imports the implemented
+  profile and carries everything else along, placing content between the implemented profile and
+  the binding that may call what the binding supplies. A profile holding only the interface types
+  the orchestrator drives and the artifact types it can execute keeps that path empty, and is the
+  smallest thing an implementing file ever needs.
 - **Versions.** `implements` names one version of a profile, so a new version needs its own
   implementing file, and a template importing a version with none is in the position of a
   processor with none.
