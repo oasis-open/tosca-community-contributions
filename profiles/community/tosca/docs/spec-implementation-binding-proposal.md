@@ -460,15 +460,25 @@ becomes of that assignment.
 
 ## 7. Rules that need to be decided
 
-- **Derivation carries an entry, and this decides whether the design is practical.** A type
-  deriving from one whose interface an implementing file declared inherits that declaration.
-  `io.kubernetes:1.37` has 67 node types, of which 40 descend from its `Resource`, so with the
-  rule a file declares the interface and its shared inputs once on `Resource` and adds an
-  implementation only to the types it implements, five of them today. Without the rule it repeats
-  the declaration 40 times. The remaining 27 derive from nothing, so they need an entry each
-  either way, which argues for finishing that profile's inheritance rather than against the rule.
-  Whether an implementing file may refine a type the implemented profile itself imports from
-  elsewhere is the same question from the other side, and the same answer serves.
+- **Derivation carries an entry, and one implementation already works this way.** A type
+  deriving from one whose interface an implementing file declared inherits that declaration. The
+  economy is what makes the design usable: `io.kubernetes:1.37` has 67 node types, of which 40
+  descend from its `Resource`, so a file declares the interface and its shared inputs once on
+  `Resource` and adds an implementation only to the types it implements, five of them today.
+  Without the rule it repeats the declaration 40 times. The remaining 27 derive from nothing, so
+  they need an entry each either way, which argues for finishing that profile's inheritance
+  rather than against the rule. The rule is also what an implementation arrives at on its own.
+  Ubicity carries `implements` as an import with a flag, and an implementing file's function
+  implementations attach to the implemented profile's own signature entities, keeping a record
+  of which profile supplied each one so that the catalog reports that profile in place of an
+  `implementation` the implemented profile never declared. A binding is therefore a change to
+  the implemented profile's entities rather than a table consulted when an operation runs. Its
+  type entities hold a reference to their parent rather than a flattened copy of the parent's
+  definitions, so a declaration merged onto a parent is reachable from everything that resolves
+  through it. What remains untested is the path itself: a function derives from nothing, so the
+  merge has never had to reach a descendant. Whether an implementing file may refine a type the
+  implemented profile itself imports from elsewhere is the same question from the other side,
+  and the same answer serves.
 - **Whether a profile may refine what an implementing file declared.** A profile that imports
   another, and derives a type from one of that profile's types whose interface an implementing
   file declares, may want to refine the inherited declaration. Ubicity's `MonitoredBy` derives
@@ -482,11 +492,17 @@ becomes of that assignment.
 - **A function implementation at its declaration.** Operations may not carry one where they are
   declared (§11.4). Aligning functions with them would make an implementation reach a function
   only by refinement, and would break any profile that ships function implementations today.
-- **Conflicts.** Two implementing files refining the same definition, or declaring the same
-  interface on the same type, are an error, rather than resolved by a precedence rule. A
-  precedence rule would make the effective implementation depend on import order or on what
-  happens to be installed, where the point of the design is that a model means one thing. Files
-  refining disjoint parts of one profile do not conflict.
+- **Conflicts, and what the same type means along a derivation chain.** Two implementing files
+  refining the same definition, or declaring the same interface on the same type, are an error,
+  rather than resolved by a precedence rule. A precedence rule would make the effective
+  implementation depend on import order or on what happens to be installed, where the point of
+  the design is that a model means one thing. Files refining disjoint parts of one profile do
+  not conflict. Derivation makes the test less obvious than it reads: where one file declares an
+  interface on a type and another declares it on a descendant, the second refines what the first
+  supplied rather than colliding with it, so the rule tests the type a declaration names and not
+  the set of types it reaches. Two declarations on one type stay an error however far apart
+  their files sit, and a conflict can be reported precisely, since a binding records which
+  profile supplied it.
 - **Templates.** Whether a template may still override an implementation an implementing file
   supplies. Allowing it keeps §11.5's behavior; forbidding it keeps the choice out of the model
   entirely.
