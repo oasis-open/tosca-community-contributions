@@ -397,34 +397,44 @@ leaves behind:
   `com.ubicity.net`, inconsistently: most a bare string, one `required: true`, one with a
   description of its own. They collapse onto one declaration on that profile's own root, which is
   also where it reaches them without any change here.
-- **`Standard` stays, as an interface type the community offers** rather than one a root imposes.
-  An implementing file assigns it where its engine's lifecycle matches, which is convergence where
-  today there is a fork: Ubicity's own `Standard` matches this one operation for operation and
-  differs only by a seventh, `collect`, which belongs in an interface of its own under this
-  proposal. The argument against is that nothing in the community profiles would then use it, and
-  that operation names are an engine's business for the same reason their parameters are. Deleting
-  it is coherent; it leaves each engine to spell its lifecycle alone.
+- **`Standard` goes as well.** The same argument retires it: an interface type is named from an
+  interface declaration, and this profile makes none. Its only consumer anywhere in the community
+  repository is the `Root` above, so once that assignment goes the type has no caller left; the
+  abstract column declares a `Standard` of its own rather than using this one. Offering it would
+  also preserve a collision for no gain. An orchestrator whose lifecycle is not exactly these six
+  operations cannot extend the type under its own name, so Ubicity's seventh operation, `collect`,
+  would have to move into a second interface to dodge a name rather than for any reason of its
+  own, and an engine would read one lifecycle out of two interfaces. An engine spells its
+  lifecycle itself, for the same reason it spells the operations' parameters.
 
-What remains is seven types: three capability roots, three relationship roots, and `Standard`
-offered. No node types, and nothing that serves an implementation.
+What remains is six types: three capability roots and three relationship roots. No node types, no
+interfaces, no artifact types, and nothing that serves an implementation.
+That is a residue rather than a remnant, and it is the right one. A capability and the
+relationship that reaches it are a contract between two types: one declares what it offers, the
+other what it needs, and everything modelled above them depends on the pair being spelled the
+same way everywhere. That is precisely what a profile shared across orchestrators should own. An
+interface and the artifact types it names are the opposite kind of thing, the terms on which one
+engine acts.
 
 An orchestrator's own base profile then extends this one the way `com.ubicity.core` extends
 `core`, by adding names rather than shadowing them, which needs an import without a namespace and
 so needs the two profiles to share none. `com.ubicity.base` shares nine names today, and every one
 of them resolves: its `Container`, `Feature` and `Partner` are already identical; its
 `ContainedBy`, `DependsOn` and `AssociatesWith` differ only by an interface assignment that moves
-to an implementing file; its `Standard` differs only by `collect`; and its `Root` and its `Bash`
-stop colliding when this profile drops both names. Seven of the nine become deletions on the
-orchestrator's side and two on the community's, and what is left is additive: a `Root` that
-declares `name` and is the one place the orchestrator's own lifecycle interface attaches, the
-artifact types it executes, and the capability and relationship types it adds. Deriving instead,
-under a namespace, would put nine shadowed names in one import graph, each told from the
-community's by a prefix alone, which is the arrangement `com.ubicity.abstract.platform` has to
-accept because it genuinely refines what it imports, and which this profile can avoid.
+to an implementing file; and its `Standard`, its `Root` and its `Bash` stop colliding when this
+profile drops all three names. Six of the nine become deletions on the orchestrator's side and
+three on the community's, and what is left is additive: a `Root` that declares `name` and is the
+one place the orchestrator's own lifecycle interface attaches, that interface's type with all
+seven of its operations, the artifact types it executes, and the capability and relationship types
+it adds. Deriving instead, under a namespace, would put nine shadowed names in one import graph,
+each told from the community's by a prefix alone, which is the arrangement
+`com.ubicity.abstract.platform` has to accept because it genuinely refines what it imports, and
+which this profile can avoid.
 
 The abstract column is a separate question, and its `name` is not in doubt for the reason above.
-Its `Base` declares a `Standard` of its own, with three operations rather than six, and survives
-on `name`, `technology` and its `host` requirement whatever becomes of that assignment.
+Its `Base` declares a `Standard` of its own, with three operations, which the deletion above
+leaves untouched, and it survives on `name`, `technology` and its `host` requirement whatever
+becomes of that assignment.
 
 ## 7. Rules that need to be decided
 
