@@ -59,7 +59,7 @@ class TestWrapperProgram(unittest.TestCase):
         result = subprocess.run(command, capture_output=True, text=True, shell=True)
         # Expected ${verdict}
         self.assertEqual(result.returncode, $([[ "$verdict" == "fail" ]] && echo 10 || echo 0),
-                         f"Expected return code $([[ "$verdict" == "fail" ]] && echo 10 || echo 0), but got {result.returncode} with message\\n {result.stdout}")
+                         f"Expected return code $([[ "$verdict" == "fail" ]] && echo 10 || echo 0), but got {result.returncode} with message\\n {result.stdout} {result.stderr}")
 EOF
   echo "Created $pyfile"
 }
