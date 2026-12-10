@@ -58,8 +58,8 @@ class TestWrapperProgram(unittest.TestCase):
         command = f'python3 {wrapper_path} {tosca_file_path}'
         result = subprocess.run(command, capture_output=True, text=True, shell=True)
         # Expected ${verdict}
-        self.assertEqual(result.returncode, $([[ "$verdict" == "fail" ]] && echo 1 || echo 0),
-                         f"Expected return code $([[ "$verdict" == "fail" ]] && echo 1 || echo 0), but got {result.returncode} with message\\n {result.stdout}")
+        self.assertEqual(result.returncode, $([[ "$verdict" == "fail" ]] && echo 10 || echo 0),
+                         f"Expected return code $([[ "$verdict" == "fail" ]] && echo 10 || echo 0), but got {result.returncode} with message\\n {result.stdout}")
 EOF
   echo "Created $pyfile"
 }
