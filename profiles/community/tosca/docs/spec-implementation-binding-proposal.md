@@ -418,18 +418,35 @@ engine acts.
 
 An orchestrator's own base profile then extends this one the way `com.ubicity.core` extends
 `core`, by adding names rather than shadowing them, which needs an import without a namespace and
-so needs the two profiles to share none. `com.ubicity.base` shares nine names today, and every one
-of them resolves: its `Container`, `Feature` and `Partner` are already identical; its
-`ContainedBy`, `DependsOn` and `AssociatesWith` differ only by an interface assignment that moves
-to an implementing file; and its `Standard`, its `Root` and its `Bash` stop colliding when this
-profile drops all three names. Six of the nine become deletions on the orchestrator's side and
-three on the community's, and what is left is additive: a `Root` that declares `name` and is the
-one place the orchestrator's own lifecycle interface attaches, that interface's type with all
-seven of its operations, the artifact types it executes, and the capability and relationship types
-it adds. Deriving instead, under a namespace, would put nine shadowed names in one import graph,
-each told from the community's by a prefix alone, which is the arrangement
-`com.ubicity.abstract.platform` has to accept because it genuinely refines what it imports, and
-which this profile can avoid.
+so needs the two profiles to share none. `com.ubicity.base` shares nine names today, and six of
+them resolve outright. Its `Container`, `Feature` and `Partner` are identical to this profile's,
+a description and a `valid_relationship_types` each and no properties, so deleting them loses
+nothing. Its `Standard`, its `Root` and its `Bash` stop colliding when this profile drops all
+three names.
+
+The other three do not resolve on their own. Its `ContainedBy`, `DependsOn` and `AssociatesWith`
+differ from this profile's only by assigning an interface named `configure`, and deleting them
+deletes that assignment, which an orchestrator cannot restore under a name it now imports. The
+twenty-three relationship types in `com.ubicity.base` that descend from those three reach the
+assignment only through the derivation rule in the next section, declared once in the
+orchestrator's own implementing file for this profile. That rule therefore decides whether this
+import can be namespace-free. It is decided first by the Kubernetes case in the next section, and
+an orchestrator's relationship types are the same question with a smaller count.
+
+What is left is additive: a `Root` that declares `name` and is the one place the orchestrator's
+own lifecycle interface attaches, that interface's type with all seven of its operations, the
+artifact types it executes, and the capability and relationship types it adds.
+
+Importing under a namespace instead is not the tidy fallback it appears to be, because §6.8.4
+nests namespaces rather than hiding them. A profile importing this one under `tb` leaves
+`tb:KubernetesHosting` reachable from everything above it, as the spec's own `my:k8s:Pod` example
+shows, but the spelling grows a segment for every prefixed import between a consumer and this
+profile. A capability this profile owns, which the orchestrator neither defines nor refines,
+would then be named for the depth of the chain above it and renamed whenever that chain changes.
+The three shadowed relationship types fare worse: a consumer sees both `inf:ContainedBy` and
+`inf:tb:ContainedBy`, two live types one deriving from the other, told apart by a segment in the
+middle of a name. Shadowing under a namespace is what `com.ubicity.abstract.platform` accepts
+because it genuinely refines what it imports, and what this arrangement should not have to.
 
 The abstract column is a separate question, and its `name` is not in doubt for the reason above.
 Its `Base` declares a `Standard` of its own, with three operations, which the deletion above
@@ -447,6 +464,16 @@ becomes of that assignment.
   either way, which argues for finishing that profile's inheritance rather than against the rule.
   Whether an implementing file may refine a type the implemented profile itself imports from
   elsewhere is the same question from the other side, and the same answer serves.
+- **Whether a profile may refine what an implementing file declared.** A profile that imports
+  another, and derives a type from one of that profile's types whose interface an implementing
+  file declares, may want to refine the inherited declaration. Ubicity's `MonitoredBy` derives
+  from the technology base's `AssociatesWith` and adds three interface-level inputs, one of them
+  a `$get_attribute` expression, so under the previous rule it refines a declaration that nothing
+  it imports contains. Permitting it keeps the contract of a profile's own types in the profile
+  that defines them, at the cost that such a profile no longer validates against its imports
+  alone: one of its refinements has no target until a binding is configured. Forbidding it moves
+  those inputs into an implementing file, which leaves a profile defining a type whose contract
+  is stated somewhere the profile cannot name.
 - **A function implementation at its declaration.** Operations may not carry one where they are
   declared (§11.4). Aligning functions with them would make an implementation reach a function
   only by refinement, and would break any profile that ships function implementations today.
