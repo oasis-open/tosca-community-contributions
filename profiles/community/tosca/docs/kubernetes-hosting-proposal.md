@@ -223,18 +223,18 @@ The prototype also produced the negative result that generalizes the proposal. I
 failed to onboard, on a different consumer: a KubeVirt installation whose requirement had lost its
 node type still read the cluster's `version` from the target node, which no longer resolved.
 The version then moved onto the capability under the same
-property-and-attribute reading the credentials get, which is the arrangement item 2 proposes; that
-move validates statically and has yet to be exercised by a second deployment, so the run reported
-above is evidence for the credential and for the requirement, not for the version. Credentials were
-the fact everyone expected to move. The version was found by building it, which is the reason item 2
-is phrased as a rule rather than a list.
+property-and-attribute reading the credentials get, which is the arrangement item 2 proposes, and
+the same case deployed and tore down again with every version read going through the capability.
+A realization that pins a default Kubernetes version does so by refining the property on the
+capability definition, and a consumer's required input reaches that default across a requirement to
+its target's capability, so the default survives the move. Credentials were the fact everyone
+expected to move. The version was found by building it, which is the reason item 2 is phrased as a
+rule rather than a list.
 
-Two limits are worth stating. The capability lived in the implementation's own profile, so the
+One limit is worth stating. The capability lived in the implementation's own profile, so the
 prototype tested the mechanism and not the placement: a capability deriving from *this* profile's
 `Container` is not reachable by an implementation's own `ContainedBy` until the implementation
-adopts this profile, which makes adoption a prerequisite for testing the proposal as written. And
-one consumer in that implementation needs a version it has no way to supply yet, which is a defect
-in that profile rather than in this proposal.
+adopts this profile, which makes adoption a prerequisite for testing the proposal as written.
 
 ## Open questions
 
