@@ -517,11 +517,11 @@ becomes of that assignment.
   (§11.4), and the artifact types its implementations name. Where it imports them rather than
   declaring them, the profile it imports should depend on nothing beyond the implemented profile
   and what that profile itself imports, so that an implementing file cannot observe its own
-  binding through its own imports. An orchestrator's whole base profile fails that test: it imports the implemented
-  profile and carries everything else along, placing content between the implemented profile and
-  the binding that may call what the binding supplies. A profile holding only the interface types
-  the orchestrator drives and the artifact types it can execute keeps that path empty, and is the
-  smallest thing an implementing file ever needs.
+  binding through its own imports. An orchestrator's whole base profile fails that test: it
+  imports the implemented profile and carries everything else along, placing content between the
+  implemented profile and the binding that may call what the binding supplies. A profile holding
+  only the interface types the orchestrator drives and the artifact types it can execute keeps
+  that path empty, and is the smallest thing an implementing file ever needs.
 - **Versions.** `implements` names one version of a profile, so a new version needs its own
   implementing file, and a template importing a version with none is in the position of a
   processor with none.
