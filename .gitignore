@@ -4,6 +4,7 @@ __pycache__/
 *.bak
 env
 .venv
+.pytest_cache
 uploads
 *.csar
 repo
