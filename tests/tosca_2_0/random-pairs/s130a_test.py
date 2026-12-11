@@ -55,7 +55,7 @@ class TestWrapperProgram(unittest.TestCase):
         command = (f'python3 {wrapper_path} {tosca_file_path}')
         result = subprocess.run(command, capture_output=True, text=True, shell=True)
         self.assertEqual(result.returncode, 0, 
-                        f"Expected return code 0, but got {result.returncode} with message\n {result.stdout}\nLeaving zip file for inspection")
+                        f"Expected return code 0, but got {result.returncode} with message\n {result.stdout} {result.stderr}\nLeaving zip file for inspection")
         # If the assertion passes, remove the zip file
         try:
             os.remove(zip_name)
