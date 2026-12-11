@@ -223,18 +223,34 @@ The prototype also produced the negative result that generalizes the proposal. I
 failed to onboard, on a different consumer: a KubeVirt installation whose requirement had lost its
 node type still read the cluster's `version` from the target node, which no longer resolved.
 The version then moved onto the capability under the same
-property-and-attribute reading the credentials get, which is the arrangement item 2 proposes, and
-the same case deployed and tore down again with every version read going through the capability.
+property-and-attribute reading the credentials get, which is the arrangement item 2 proposes.
 A realization that pins a default Kubernetes version does so by refining the property on the
 capability definition, and a consumer's required input reaches that default across a requirement to
 its target's capability, so the default survives the move. Credentials were the fact everyone
 expected to move. The version was found by building it, which is the reason item 2 is phrased as a
 rule rather than a list.
 
-One limit is worth stating. The capability lived in the implementation's own profile, so the
-prototype tested the mechanism and not the placement: a capability deriving from *this* profile's
-`Container` is not reachable by an implementation's own `ContainedBy` until the implementation
-adopts this profile, which makes adoption a prerequisite for testing the proposal as written.
+Two further consumers then deployed through the same capability. A Helm release and a KubeVirt
+installation each had their `cluster` requirement reduced to the capability and the relationship,
+with no node type, and each deployed onto a single-node cluster and tore down again, the KubeVirt
+case reading the version across the requirement in the arrangement item 2 describes. So three
+consumers in three profiles, sharing no ancestor below the root, reach one capability that eight
+concrete cluster types across four profiles advertise, five of them cluster distributions and
+three managed services.
+
+Placement is the finding the prototype did not go looking for. The capability began in the profile
+that realizes clusters, beside the node type advertising it, and had to be moved into the
+implementation's shared base profile beside the relationship type it pairs with. Eight node types
+advertise it and three consume it, and each consumer's only use of the cluster profile was that
+one capability, so leaving it there made a generated technology profile depend on one
+orchestrator's cluster realization. A capability consumed across profiles belongs where the
+profiles that meet over it can both reach it, which is the argument for placing this one in
+`technology.base` rather than anywhere a Kubernetes realization lives.
+
+One limit remains. The prototype's capability derives from the implementation's own `Container`,
+not from this profile's, and a capability deriving from *this* `Container` is not reachable by an
+implementation's own `ContainedBy` until the implementation adopts this profile, which makes
+adoption a prerequisite for testing the proposal exactly as written.
 
 ## Open questions
 
