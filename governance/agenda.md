@@ -97,7 +97,8 @@ decision recorded.
 
 ## If time permits
 
-- **How a test case carries its context (I74)**: loose YAML cases have no archive to resolve
+- **How a test case carries its context (I74,
+  [proposal](../tests/structure-proposal.md))**: loose YAML cases have no archive to resolve
   artifacts and imports against, and cannot be run as deployments; whether cases that are
   deployable units become directories of their own, from reviewing Paul Jordan's #418, #416 and
   #417.
