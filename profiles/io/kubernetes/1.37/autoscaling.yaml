@@ -5,6 +5,8 @@ imports:
   namespace: meta
 - url: resource.yaml
   namespace: resource
+- url: core.yaml
+  namespace: core
 data_types:
   Scale:
     description: Scale represents a scaling request for a resource.
@@ -643,17 +645,14 @@ node_types:
       HorizontalPodAutoscaler is the configuration for a horizontal pod autoscaler, which
       automatically manages the replica count of any resource implementing the scale subresource
       based on the metrics specified.
+    derived_from: core:NamespacedResource
     metadata:
       x-kubernetes-group-version-kind:
         group: autoscaling
         kind: HorizontalPodAutoscaler
         version: v2
+      namespaced: true
     properties:
-      metadata:
-        type: meta:ObjectMeta
-        description: >-
-          metadata is the standard object metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
-        required: false
       spec:
         type: HorizontalPodAutoscalerSpec
         description: >-

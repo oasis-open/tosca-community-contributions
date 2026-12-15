@@ -1,6 +1,7 @@
 tosca_definitions_version: tosca_2_0
 description: Types generated from JSON Schema by any2tosca
 imports:
+- profile: community.tosca.core:0.2
 - profile: community.tosca.technology.base:0.2
   namespace: base
 - url: meta.yaml
@@ -10,6 +11,17 @@ imports:
 - url: intstr.yaml
   namespace: intstr
 data_types:
+  NamespacedResourceValue:
+    description: A Kubernetes API resource that is created in a namespace.
+    derived_from: ResourceValue
+  ResourceValue:
+    description: 'A Kubernetes API resource: an object created in a cluster.'
+    properties:
+      metadata:
+        type: meta:ObjectMeta
+        description: >-
+          Standard object's metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
+        required: false
   AWSElasticBlockStoreVolumeSource:
     description: >-
       Represents a Persistent Disk resource in AWS.
@@ -7807,17 +7819,14 @@ data_types:
   PersistentVolumeClaimValue:
     description: >-
       PersistentVolumeClaim is a user's request for and claim to a persistent volume
+    derived_from: NamespacedResourceValue
     metadata:
       x-kubernetes-group-version-kind:
         group: ''
         kind: PersistentVolumeClaim
         version: v1
+      namespaced: true
     properties:
-      metadata:
-        type: meta:ObjectMeta
-        description: >-
-          Standard object's metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
-        required: false
       spec:
         type: PersistentVolumeClaimSpec
         description: >-
@@ -7840,7 +7849,7 @@ capability_types:
     derived_from: base:Feature
   Scope:
     description: Capability used by namespaces to scope resources
-    derived_from: base:Container
+    derived_from: base:Scope
 relationship_types:
   Exposes:
     description: >-
@@ -7859,7 +7868,7 @@ relationship_types:
     valid_capability_types: [Identity]
   ScopedBy:
     description: Relationship type for specifying the namespace of a resource
-    derived_from: base:ContainedBy
+    derived_from: base:ScopedBy
     valid_capability_types: [Scope]
 node_types:
   StandalonePod:
@@ -7911,44 +7920,6 @@ node_types:
         capability: Identity
         node: ServiceAccount
         relationship: RunsAs
-  NamespacedResource:
-    description: >-
-      Base class for resources that are scoped to a specific Kubernetes namespace. If the
-      relationship to a Namespace node is missing, the default namespace will be used.
-    derived_from: Resource
-    properties:
-      metadata:
-        properties:
-          namespace:
-            value: {$get_property: [SELF, RELATIONSHIP, namespace, TARGET, metadata, name]}
-    requirements:
-    - namespace:
-        capability: Scope
-        relationship: ScopedBy
-        node: Namespace
-        count_range: [0, 1]
-  Resource:
-    description: Base class for Kubernetes resources
-    derived_from: base:Root
-    properties:
-      metadata:
-        description: >-
-          Standard object's metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
-        type: meta:ObjectMeta
-    requirements:
-    - cluster:
-        capability: base:Kubernetes
-        node: base:KubernetesCluster
-        relationship: base:ContainedBy
-        count_range: [1, 1]
-    interfaces:
-      standard:
-        inputs:
-          kubeconfig: {$get_attribute: [SELF, RELATIONSHIP, cluster, TARGET, kubeconfig]}
-          context:
-            type: string
-            required: false
-          metadata: {$get_property: [SELF, metadata]}
   ConfigMap:
     description: ConfigMap holds configuration data for pods to consume.
     derived_from: NamespacedResource
@@ -7957,6 +7928,7 @@ node_types:
         group: ''
         kind: ConfigMap
         version: v1
+      namespaced: true
     properties:
       binaryData:
         type: map
@@ -8004,6 +7976,7 @@ node_types:
         group: ''
         kind: Endpoints
         version: v1
+      namespaced: true
     properties:
       subsets:
         type: list
@@ -8032,6 +8005,7 @@ node_types:
         group: ''
         kind: Event
         version: v1
+      namespaced: true
     properties:
       action:
         type: string
@@ -8108,6 +8082,7 @@ node_types:
         group: ''
         kind: LimitRange
         version: v1
+      namespaced: true
     properties:
       spec:
         type: LimitRangeSpec
@@ -8123,6 +8098,7 @@ node_types:
         group: ''
         kind: Namespace
         version: v1
+      namespaced: false
     properties:
       spec:
         type: NamespaceSpec
@@ -8165,6 +8141,7 @@ node_types:
         group: ''
         kind: Node
         version: v1
+      namespaced: false
     properties:
       spec:
         type: NodeSpec
@@ -8187,6 +8164,7 @@ node_types:
         group: ''
         kind: PersistentVolume
         version: v1
+      namespaced: false
     properties:
       spec:
         type: PersistentVolumeSpec
@@ -8209,6 +8187,7 @@ node_types:
         group: ''
         kind: PersistentVolumeClaim
         version: v1
+      namespaced: true
     properties:
       spec:
         type: PersistentVolumeClaimSpec
@@ -8232,6 +8211,7 @@ node_types:
         group: ''
         kind: Pod
         version: v1
+      namespaced: true
     properties:
       metadata:
         properties:
@@ -8248,6 +8228,7 @@ node_types:
         group: ''
         kind: PodTemplate
         version: v1
+      namespaced: true
     properties:
       template:
         type: PodTemplateSpec
@@ -8263,6 +8244,7 @@ node_types:
         group: ''
         kind: ReplicationController
         version: v1
+      namespaced: true
     properties:
       spec:
         type: ReplicationControllerSpec
@@ -8286,6 +8268,7 @@ node_types:
         group: ''
         kind: ResourceQuota
         version: v1
+      namespaced: true
     properties:
       spec:
         type: ResourceQuotaSpec
@@ -8307,6 +8290,7 @@ node_types:
         group: ''
         kind: Secret
         version: v1
+      namespaced: true
     properties:
       data:
         type: map
@@ -8350,6 +8334,7 @@ node_types:
         group: ''
         kind: Service
         version: v1
+      namespaced: true
     properties:
       spec:
         description: >-
@@ -8399,6 +8384,7 @@ node_types:
         group: ''
         kind: ServiceAccount
         version: v1
+      namespaced: true
     properties:
       automountServiceAccountToken:
         type: boolean
@@ -8464,3 +8450,41 @@ node_types:
               primary:
                 file: artifacts/service_account/delete.sh
                 type: base:Bash
+  Resource:
+    description: Base class for Kubernetes resources
+    derived_from: base:Root
+    properties:
+      metadata:
+        type: meta:ObjectMeta
+        description: >-
+          Standard object's metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
+        required: true
+    requirements:
+    - cluster:
+        capability: base:KubernetesHosting
+        relationship: base:ContainedBy
+        count_range: [1, 1]
+    interfaces:
+      standard:
+        inputs:
+          kubeconfig: {$get_attribute: [SELF, RELATIONSHIP, cluster, CAPABILITY, credentials,
+              kubeconfig, file]}
+          context: {$get_attribute: [SELF, RELATIONSHIP, cluster, CAPABILITY, credentials,
+              kubeconfig, name]}
+          metadata: {$get_property: [SELF, metadata]}
+  NamespacedResource:
+    description: >-
+      Base class for resources that are scoped to a specific Kubernetes namespace. If the
+      relationship to a Namespace node is missing, the default namespace will be used.
+    derived_from: Resource
+    properties:
+      metadata:
+        properties:
+          namespace:
+            value: {$get_property: [SELF, RELATIONSHIP, namespace, TARGET, metadata, name]}
+    requirements:
+    - namespace:
+        capability: Scope
+        relationship: ScopedBy
+        node: Namespace
+        count_range: [0, 1]

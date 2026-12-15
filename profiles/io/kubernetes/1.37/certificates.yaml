@@ -1,6 +1,8 @@
 tosca_definitions_version: tosca_2_0
 description: Types generated from JSON Schema by any2tosca
 imports:
+- url: core.yaml
+  namespace: core
 - url: meta.yaml
   namespace: meta
 data_types:
@@ -482,18 +484,14 @@ node_types:
       This API can be used to request client certificates to authenticate to kube-apiserver
       (with the "kubernetes.io/kube-apiserver-client" signerName), or to obtain certificates
       from custom non-Kubernetes signers.
+    derived_from: core:Resource
     metadata:
       x-kubernetes-group-version-kind:
         group: certificates.k8s.io
         kind: CertificateSigningRequest
         version: v1
+      namespaced: false
     properties:
-      metadata:
-        type: meta:ObjectMeta
-        description: >-
-          ObjectMeta is metadata that all persisted resources must have, which includes all
-          objects users must create.
-        required: false
       spec:
         type: CertificateSigningRequestSpec
         description: >-
@@ -525,16 +523,14 @@ node_types:
       ClusterTrustBundles; each is an independent set of trust anchors for that signer. Admission
       control is used to enforce that only users with permissions on the signer can create
       or modify the corresponding bundle.
+    derived_from: core:Resource
     metadata:
       x-kubernetes-group-version-kind:
         group: certificates.k8s.io
         kind: ClusterTrustBundle
         version: v1
+      namespaced: false
     properties:
-      metadata:
-        type: meta:ObjectMeta
-        description: metadata contains the object metadata.
-        required: false
       spec:
         type: ClusterTrustBundleSpec
         description: spec contains the signer (if any) and trust anchors.
@@ -545,16 +541,14 @@ node_types:
 
 
       Kubelets use this API to implement podCertificate projected volumes
+    derived_from: core:NamespacedResource
     metadata:
       x-kubernetes-group-version-kind:
         group: certificates.k8s.io
         kind: PodCertificateRequest
         version: v1
+      namespaced: true
     properties:
-      metadata:
-        type: meta:ObjectMeta
-        description: metadata contains the object metadata.
-        required: false
       spec:
         type: PodCertificateRequestSpec
         description: >-

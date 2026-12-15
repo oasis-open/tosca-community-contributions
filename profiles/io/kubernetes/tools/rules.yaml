@@ -1,0 +1,98 @@
+# Split and finishing rules for io.kubernetes, used with
+#   any2tosca --format kubernetes --base-types --split ../tools/rules.yaml ...
+# (GENERATING.md, Part 1).
+#
+# `rules` are any2tosca's packaged Kubernetes rules (any2tosca/rules/kubernetes.yaml),
+# copied unchanged: keep them in step with the any2tosca release used.
+#
+# `imports` and `extend` are this profile's additions to the generated files:
+# the external profiles, and what the profile adds to the generated Resource and
+# NamespacedResource base types (where a resource is placed, its lifecycle
+# inputs, and its namespace). Everything else this profile adds by hand is
+# reapplied by merge_profile.py.
+
+rules:
+  # *List kinds are list responses. Every definition ending in List is one
+  # (checked against 1.35 and 1.37); none is deployable.
+  - match: '.*List'
+    skip: true
+
+  # apimachinery packages shared by all groups.
+  - match: 'io\.k8s\.apimachinery\.pkg\.apis\.meta\.v1\.(?P<name>[^.]+)'
+    unit: meta
+  - match: 'io\.k8s\.apimachinery\.pkg\.api\.resource\.(?P<name>[^.]+)'
+    unit: resource
+  - match: 'io\.k8s\.apimachinery\.pkg\.runtime\.(?P<name>[^.]+)'
+    unit: runtime
+  - match: 'io\.k8s\.apimachinery\.pkg\.util\.intstr\.(?P<name>[^.]+)'
+    unit: intstr
+
+  # The resource.k8s.io group would otherwise share the unit name 'resource'
+  # with the apimachinery package above, which profile files import as
+  # resource:Quantity.
+  - match: 'io\.k8s\.api\.resource\.v1\.(?P<name>[^.]+)'
+    unit: dra
+
+  # autoscaling has two GA versions: v2 holds the current HorizontalPodAutoscaler,
+  # v1 holds Scale, which exists only there. Skip the v1 definitions v2 replaces.
+  - match: 'io\.k8s\.api\.autoscaling\.v1\.(HorizontalPodAutoscaler(Spec|Status)?|CrossVersionObjectReference)'
+    skip: true
+  - match: 'io\.k8s\.api\.autoscaling\.v[12]\.(?P<name>[^.]+)'
+    unit: autoscaling
+
+  # Every other GA group, one unit each, named after the group.
+  - match: 'io\.k8s\.api\.(?P<unit>[a-z]+)\.v1\.(?P<name>[^.]+)'
+
+  - match: 'io\.k8s\.apiextensions-apiserver\.pkg\.apis\.apiextensions\.v1\.(?P<name>[^.]+)'
+    unit: apiextensions
+  - match: 'io\.k8s\.kube-aggregator\.pkg\.apis\.apiregistration\.v1\.(?P<name>[^.]+)'
+    unit: apiregistration
+
+  # Alpha and beta versions, and io.k8s.apimachinery.pkg.version.Info.
+  - match: '.*'
+    skip: true
+
+
+imports:
+  core:
+  - profile: community.tosca.core:0.2
+  - profile: community.tosca.technology.base:0.2
+    namespace: base
+  apps:
+  - profile: community.tosca.core:0.2
+  - profile: community.tosca.technology.base:0.2
+    namespace: base
+extend:
+  core:
+    Resource:
+      description: Base class for Kubernetes resources
+      derived_from: base:Root
+      properties:
+        metadata:
+          type: meta:ObjectMeta
+          description: "Standard object's metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata"
+          required: true
+      requirements:
+      - cluster:
+          capability: base:KubernetesHosting
+          relationship: base:ContainedBy
+          count_range: [1, 1]
+      interfaces:
+        standard:
+          inputs:
+            kubeconfig: {$get_attribute: [SELF, RELATIONSHIP, cluster, CAPABILITY, credentials, kubeconfig, file]}
+            context: {$get_attribute: [SELF, RELATIONSHIP, cluster, CAPABILITY, credentials, kubeconfig, name]}
+            metadata: {$get_property: [SELF, metadata]}
+    NamespacedResource:
+      description: Base class for resources that are scoped to a specific Kubernetes namespace. If the relationship to a Namespace node is missing, the default namespace will be used.
+      properties:
+        metadata:
+          properties:
+            namespace:
+              value: {$get_property: [SELF, RELATIONSHIP, namespace, TARGET, metadata, name]}
+      requirements:
+      - namespace:
+          capability: Scope
+          relationship: ScopedBy
+          node: Namespace
+          count_range: [0, 1]

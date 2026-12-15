@@ -3,6 +3,8 @@ description: Types generated from JSON Schema by any2tosca
 imports:
 - url: meta.yaml
   namespace: meta
+- url: core.yaml
+  namespace: core
 data_types:
   ApplyConfiguration:
     description: >-
@@ -1472,17 +1474,14 @@ node_types:
     description: >-
       MutatingAdmissionPolicy describes the definition of an admission mutation policy that
       mutates the object coming into admission chain.
+    derived_from: core:Resource
     metadata:
       x-kubernetes-group-version-kind:
         group: admissionregistration.k8s.io
         kind: MutatingAdmissionPolicy
         version: v1
+      namespaced: false
     properties:
-      metadata:
-        type: meta:ObjectMeta
-        description: >-
-          metadata is the standard object metadata; More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata.
-        required: false
       spec:
         type: MutatingAdmissionPolicySpec
         description: >-
@@ -1503,17 +1502,14 @@ node_types:
 
       Adding/removing policies, bindings, or params can not affect whether a given (policy,
       binding, param) combination is within its own CEL budget.
+    derived_from: core:Resource
     metadata:
       x-kubernetes-group-version-kind:
         group: admissionregistration.k8s.io
         kind: MutatingAdmissionPolicyBinding
         version: v1
+      namespaced: false
     properties:
-      metadata:
-        type: meta:ObjectMeta
-        description: >-
-          metadata is the standard object metadata; More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata.
-        required: false
       spec:
         type: MutatingAdmissionPolicyBindingSpec
         description: >-
@@ -1523,17 +1519,14 @@ node_types:
     description: >-
       MutatingWebhookConfiguration describes the configuration of and admission webhook that
       accept or reject and may change the object.
+    derived_from: core:Resource
     metadata:
       x-kubernetes-group-version-kind:
         group: admissionregistration.k8s.io
         kind: MutatingWebhookConfiguration
         version: v1
+      namespaced: false
     properties:
-      metadata:
-        type: meta:ObjectMeta
-        description: >-
-          metadata is the standard object metadata; More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata.
-        required: false
       webhooks:
         type: list
         description: >-
@@ -1548,17 +1541,14 @@ node_types:
     description: >-
       ValidatingAdmissionPolicy describes the definition of an admission validation policy
       that accepts or rejects an object without changing it.
+    derived_from: core:Resource
     metadata:
       x-kubernetes-group-version-kind:
         group: admissionregistration.k8s.io
         kind: ValidatingAdmissionPolicy
         version: v1
+      namespaced: false
     properties:
-      metadata:
-        type: meta:ObjectMeta
-        description: >-
-          metadata is the standard object metadata; More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata.
-        required: false
       spec:
         type: ValidatingAdmissionPolicySpec
         description: >-
@@ -1587,17 +1577,14 @@ node_types:
       budget. Each evaluation of the policy is given an independent CEL cost budget. Adding/removing
       policies, bindings, or params can not affect whether a given (policy, binding, param)
       combination is within its own CEL budget.
+    derived_from: core:Resource
     metadata:
       x-kubernetes-group-version-kind:
         group: admissionregistration.k8s.io
         kind: ValidatingAdmissionPolicyBinding
         version: v1
+      namespaced: false
     properties:
-      metadata:
-        type: meta:ObjectMeta
-        description: >-
-          metadata is the standard object metadata; More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata.
-        required: false
       spec:
         type: ValidatingAdmissionPolicyBindingSpec
         description: >-
@@ -1607,17 +1594,14 @@ node_types:
     description: >-
       ValidatingWebhookConfiguration describes the configuration of and admission webhook
       that accept or reject and object without changing it.
+    derived_from: core:Resource
     metadata:
       x-kubernetes-group-version-kind:
         group: admissionregistration.k8s.io
         kind: ValidatingWebhookConfiguration
         version: v1
+      namespaced: false
     properties:
-      metadata:
-        type: meta:ObjectMeta
-        description: >-
-          metadata is the standard object metadata; More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata.
-        required: false
       webhooks:
         type: list
         description: >-

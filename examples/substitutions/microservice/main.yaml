@@ -2,7 +2,7 @@ tosca_definitions_version: tosca_2_0
 
 description: >-
   Substituting service template for MicroService nodes, implemented with
-  the auto-generated io.kubernetes:1.35 profile. Each
+  the auto-generated io.kubernetes:1.37 profile. Each
   MicroService is realized as four Kubernetes resources: a ServiceAccount,
   a Pod (one container), a Deployment that controls the Pod, and a Service
   that exposes it. Rebuilt from main.yaml.old, which used the hand-authored
@@ -16,7 +16,7 @@ imports:
     namespace: base
   - profile: community.tosca.abstract.application:0.2
     namespace: app
-  - profile: io.kubernetes:1.35
+  - profile: io.kubernetes:1.37
     namespace: k8s
 
 

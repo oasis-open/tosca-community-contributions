@@ -3,8 +3,6 @@ description: Types generated from JSON Schema by any2tosca
 imports:
 - url: core.yaml
   namespace: core
-- url: meta.yaml
-  namespace: meta
 data_types:
   Endpoint:
     description: >-
@@ -192,11 +190,13 @@ node_types:
       produce the full set of endpoints; you can find all of the slices for a given service
       by listing EndpointSlices in the service's namespace whose `kubernetes.io/service-name`
       label contains the service's name.
+    derived_from: core:NamespacedResource
     metadata:
       x-kubernetes-group-version-kind:
         group: discovery.k8s.io
         kind: EndpointSlice
         version: v1
+      namespaced: true
     properties:
       addressType:
         type: string
@@ -219,10 +219,6 @@ node_types:
           type: Endpoint
         metadata:
           x-kubernetes-list-type: atomic
-      metadata:
-        type: meta:ObjectMeta
-        description: Standard object's metadata.
-        required: false
       ports:
         type: list
         description: >-

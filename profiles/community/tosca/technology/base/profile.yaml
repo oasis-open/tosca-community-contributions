@@ -69,6 +69,12 @@ relationship_types:
     metadata:
       relationship-kind: ASSOCIATION
     valid_capability_types: [Partner]
+  ScopedBy:
+    description: >-
+      The source exists within the scope of the target, and is removed
+      with it.
+    derived_from: ContainedBy
+    valid_capability_types: [Scope]
 
 capability_types:
   # The capability types the three base relationship types target.
@@ -89,6 +95,64 @@ capability_types:
       Base capability type for capabilities that can be targeted by an
       AssociatesWith relationship.
     valid_relationship_types: [AssociatesWith]
+  Scope:
+    description: >-
+      A namespace whose nodes exist within it and are removed with it, such
+      as a virtual network, a resource group, or a namespace on a platform.
+    derived_from: Container
+  # The credentials map is declared once here, with its keys open, and each
+  # derived type narrows the keys to the credential kinds it accepts. Only
+  # containment a consumer logs in to derives from Hosting; containment that
+  # needs no login, such as Scope, derives from Container.
+  Hosting:
+    description: >-
+      Containment a consumer authenticates to: what advertises this both holds
+      the nodes placed on it and states how to log in to it. A node hosted here
+      reads the login from the capability its requirement is bound to, so it
+      depends on the hosting rather than on the type of node that provides it.
+    derived_from: Container
+    properties:
+      credentials:
+        description: >-
+          How a consumer authenticates to what advertises this, keyed by
+          credential kind. The key states which authentication method an
+          entry is for. Populated where reaching the hosting is authenticated.
+        type: map
+        key_schema:
+          type: string
+        entry_schema:
+          type: CredentialRef
+        required: false
+  # The entry schema stays CredentialRef rather than NamedCredentialRef because
+  # a kubeconfig entry's name selects a context within the file, and is left
+  # out when the file's own current context is wanted.
+  KubernetesHosting:
+    description: >-
+      The ability to host Kubernetes API resources: the cluster the resources
+      are created in, how a consumer authenticates in order to create them, and
+      which version of the API it serves. A resource is placed on whatever
+      advertises this, however the cluster is modeled and however it came to
+      exist.
+    derived_from: Hosting
+    properties:
+      credentials:
+        description: >-
+          How a consumer authenticates to the cluster, keyed by credential
+          kind. The `kubeconfig` entry names the kubeconfig file, and its
+          `name` selects a context within it where the file holds more than
+          one. Assigned for a cluster that already exists, or populated once
+          the cluster has been configured.
+        key_schema:
+          type: string
+          validation: {$valid_values: [$value, [kubeconfig]]}
+      version:
+        description: >-
+          The Kubernetes version the cluster serves. Left unset, the cluster
+          serves whatever version it has, and the reflected attribute carries
+          the one actually served; assigned, the cluster must serve that
+          version. A consumer reads it to decide what the API supports.
+        type: string
+        required: false
 
 node_types:
   Root:

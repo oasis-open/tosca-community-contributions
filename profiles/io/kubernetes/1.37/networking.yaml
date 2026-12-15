@@ -1,10 +1,10 @@
 tosca_definitions_version: tosca_2_0
 description: Types generated from JSON Schema by any2tosca
 imports:
-- url: meta.yaml
-  namespace: meta
 - url: core.yaml
   namespace: core
+- url: meta.yaml
+  namespace: meta
 - url: intstr.yaml
   namespace: intstr
 data_types:
@@ -611,6 +611,7 @@ node_types:
         group: networking.k8s.io
         kind: IPAddress
         version: v1
+      namespaced: false
     properties:
       spec:
         type: IPAddressSpec
@@ -628,6 +629,7 @@ node_types:
         group: networking.k8s.io
         kind: Ingress
         version: v1
+      namespaced: true
     properties:
       spec:
         type: IngressSpec
@@ -652,6 +654,7 @@ node_types:
         group: networking.k8s.io
         kind: IngressClass
         version: v1
+      namespaced: false
     properties:
       spec:
         type: IngressClassSpec
@@ -667,6 +670,7 @@ node_types:
         group: networking.k8s.io
         kind: NetworkPolicy
         version: v1
+      namespaced: true
     properties:
       spec:
         type: NetworkPolicySpec
@@ -683,6 +687,7 @@ node_types:
         group: networking.k8s.io
         kind: ServiceCIDR
         version: v1
+      namespaced: false
     properties:
       spec:
         type: ServiceCIDRSpec

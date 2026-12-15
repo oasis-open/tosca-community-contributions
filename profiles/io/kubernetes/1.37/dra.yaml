@@ -2041,16 +2041,14 @@ node_types:
       DeviceClass is a vendor- or admin-provided resource that contains device configuration
       and selectors. It can be referenced in the device requests of a claim to apply these
       presets. Cluster scoped.
+    derived_from: core:Resource
     metadata:
       x-kubernetes-group-version-kind:
         group: resource.k8s.io
         kind: DeviceClass
         version: v1
+      namespaced: false
     properties:
-      metadata:
-        type: meta:ObjectMeta
-        description: Standard object metadata
-        required: false
       spec:
         type: DeviceClassSpec
         description: >-
@@ -2068,16 +2066,14 @@ node_types:
     description: >-
       DeviceTaintRule adds one taint to all devices which match the selector. This has the
       same effect as if the taint was specified directly in the ResourceSlice by the DRA driver.
+    derived_from: core:Resource
     metadata:
       x-kubernetes-group-version-kind:
         group: resource.k8s.io
         kind: DeviceTaintRule
         version: v1
+      namespaced: false
     properties:
-      metadata:
-        type: meta:ObjectMeta
-        description: Standard object metadata
-        required: false
       spec:
         type: DeviceTaintRuleSpec
         description: >-
@@ -2097,16 +2093,14 @@ node_types:
       workloads. For example, if a workload needs an accelerator device with specific properties,
       this is how that request is expressed. The status stanza tracks whether this claim has
       been satisfied and what specific resources have been allocated.
+    derived_from: core:NamespacedResource
     metadata:
       x-kubernetes-group-version-kind:
         group: resource.k8s.io
         kind: ResourceClaim
         version: v1
+      namespaced: true
     properties:
-      metadata:
-        type: meta:ObjectMeta
-        description: Standard object metadata
-        required: false
       spec:
         type: ResourceClaimSpec
         description: >-
@@ -2120,16 +2114,14 @@ node_types:
   ResourceClaimTemplate:
     description: >-
       ResourceClaimTemplate is used to produce ResourceClaim objects.
+    derived_from: core:NamespacedResource
     metadata:
       x-kubernetes-group-version-kind:
         group: resource.k8s.io
         kind: ResourceClaimTemplate
         version: v1
+      namespaced: true
     properties:
-      metadata:
-        type: meta:ObjectMeta
-        description: Standard object metadata
-        required: false
       spec:
         type: ResourceClaimTemplateSpec
         description: >-
@@ -2167,16 +2159,14 @@ node_types:
 
       For resources that are not local to a node, the node name is not set. Instead, the driver
       may use a node selector to specify where the devices are available.
+    derived_from: core:Resource
     metadata:
       x-kubernetes-group-version-kind:
         group: resource.k8s.io
         kind: ResourceSlice
         version: v1
+      namespaced: false
     properties:
-      metadata:
-        type: meta:ObjectMeta
-        description: Standard object metadata
-        required: false
       spec:
         type: ResourceSliceSpec
         description: >-
