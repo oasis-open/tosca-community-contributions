@@ -247,6 +247,22 @@ orchestrator's cluster realization. A capability consumed across profiles belong
 profiles that meet over it can both reach it, which is the argument for placing this one in
 `technology.base` rather than anywhere a Kubernetes realization lives.
 
+The generalization was prototyped next, on the case I73 names: a server's SSH login, read by the
+software hosted on it. Measured first, in the same implementation's profiles, a host's `credentials`
+is read across a requirement 124 times, in 17 files, in six path forms, and the whole of it stands
+behind two declarations -- one type declares the map and the capability that advertises hosting, and
+its subtypes refine. Every one of the 124 sits beside an address read that uses the identical path
+with a capability on the end, so an artifact already reads *where its host is* from the capability
+and *how to authenticate to it* from the node, in one property block.
+
+Two profiles' readers then moved onto the capability and deployed: a web server installed and
+configured on a machine, reading one hop across its own requirement, and a Postgres user and
+database reached through the manager that runs them, reading two hops. Between them they cover the
+forms 103 of the 124 reads use. What they read is the capability the requirement bound, written as a
+bare `CAPABILITY` after the requirement rather than a walk to the target node naming a capability
+there: the name a node gives a capability it advertises is that node's business, and a consumer that
+repeats it couples itself to an advertiser it was meant to stop naming.
+
 One limit remains. The prototype's capability derives from the implementation's own `Container`,
 not from this profile's, and a capability deriving from *this* `Container` is not reachable by an
 implementation's own `ContainedBy` until the implementation adopts this profile, which makes
@@ -256,11 +272,42 @@ adoption a prerequisite for testing the proposal exactly as written.
 
 1. **The name.** `Kubernetes` leaves the generated profiles untouched; `KubernetesHosting` reads
    better as a capability.
-2. **Where the credentials map belongs.** On a Kubernetes-specific capability, as proposed, or on a
-   general hosting capability in `technology.base` that the Kubernetes one narrows, mirroring how
-   `Platform` declares the map and `ContainerPlatform` narrows the kinds (N16, N19). The second is
-   tidier if the technology column acquires other hosting capabilities, and premature until it has
-   one.
+2. **Whether a general hosting capability declares the map, which the Kubernetes one narrows.**
+   The prototype argues for it, and says where it has to sit. Seven capability types derive from
+   `Container` in the implementation prototyped here, and three of them already declare a
+   credentials map of their own: this Kubernetes hosting, the runtime a machine advertises, and an
+   OCI registry a publisher deposits into. The other four are containment a consumer never
+   authenticates to -- you authenticate to the cluster that holds a namespace rather than to the
+   namespace, and a packet filter is reached through the machine enforcing it. So a general hosting
+   capability is neither `Container` nor a renaming of it. It is an intermediate type between
+   `Container` and the ones a consumer authenticates to, declaring the map with its keys left open
+   and each specialization narrowing them, which is the arrangement N19 settled for
+   `ContainerPlatform` and `core` already uses for a principal's port. What it buys is one
+   declaration of what a credentials map is: the three had already drifted to two different entry
+   schemas, one requiring the principal's name and one leaving it out, for reasons each is right
+   about separately. What it costs is an insertion into a published hierarchy, and a property added
+   to it later reaches every technology that derived from it.
+   Timing decides the rest: the insertion is free while the technology column holds one hosting
+   capability and nothing has adopted it, and dearer with each technology profile that picks one.
+   The TC should settle it with this proposal rather than after it.
+   The abstract column already has such a type, which is the nearest precedent for one here.
+   `community.tosca.abstract.base` declares `Host`, derived from that column's `Container`, as the
+   ability of a platform to host other nodes: applications, data, networks and other platforms.
+   Every abstract platform type advertises it as its `host` capability. The technology column holds
+   `Container`, `Feature` and `Partner`, each hosting capability derived straight from `Container`,
+   so what this question asks is that the technology column gain what the abstract column has
+   already. Two things follow. The columns should carry one name for the concept, since parallel
+   copies under one name are what they are for, and `Hosting` is the better of the two names: a
+   requirement is conventionally named `host` and so is the capability an advertiser declares, so
+   `host: {type: Host}` gives one word to three things, and a capability type names an ability
+   rather than the node that has it, which is what `Host`'s own description says it is. Renaming
+   costs nothing today, since `0.2` is unreleased and the type's only occurrence is its own
+   declaration, and more with each profile that adopts it. The credentials map, though, belongs in
+   this column only. An abstract platform node carries a login as supplied intent: an author states
+   how the platform is reached and a property mapping carries that into the realization's input.
+   Nothing reads it across a requirement at that level, because the reading happens inside the
+   realization, where a consumer binds a concrete capability. So the abstract platform types keep
+   the property they declare, and this question is about where the technology column puts it.
 3. **Which kinds the `key_schema` admits.** `kubeconfig` alone, as above, or the list N19 settled
    for `ContainerPlatform`, which also covers a token and a client certificate.
 4. **Whether `io.kubernetes` keeps hand edits.** The `cluster` requirement is generated, so either
@@ -271,6 +318,15 @@ adoption a prerequisite for testing the proposal exactly as written.
    later changes a community type that implementations have already adopted. Credentials and the
    version are the two the prototype found. The TC should decide whether to enumerate more now, or
    accept that the type will be revised as consumers arrive.
+   I73 asks whether a management address is a third, since reaching a cluster needs an address as
+   well as a credential. The prototype's answer is that it is not, on the evidence of its own
+   readers. The implementation's management address is a system-view property of its abstract
+   platform, assigned by a realization, and nothing reads it through an expression anywhere; the
+   address its artifacts use to reach a host is an endpoint's, already a capability property, and
+   already read through the capability one line above the credential. For Kubernetes the question
+   does not arise at all, because the kubeconfig carries the address with the credential. A fact
+   belongs on the hosting capability when a consumer reads it across the requirement, and this one
+   is read by the orchestrator instead.
 6. **Whether the specification says enough about a mapped requirement whose target is
    substituted.** §15.1 gives the purposes of the mappings and §15.5.4 the mapping rules, but
    neither states that a mapped requirement is resolved into the target's realization when the
@@ -284,3 +340,9 @@ kind-keyed credentials map with the `kubeconfig` entry and the version the hosti
 `Resource.cluster` naming that capability and not a node type, and the resource's inputs reading
 the credential through it. Settle the name, and record the open questions that are not settled
 with it.
+
+Settle question 2 with it, in either direction. A general capability between `Container` and the
+ones a consumer authenticates to is cheapest to insert now and the credentials map is what it would
+declare; deciding to do without it is equally a decision, and either way the next technology
+profile to want a hosting capability has an answer. Question 5's address half is answered: the
+management address stays off the capability.
