@@ -1,6 +1,8 @@
 tosca_definitions_version: tosca_2_0
 description: Types generated from JSON Schema by any2tosca
 imports:
+- url: core.yaml
+  namespace: core
 - url: meta.yaml
   namespace: meta
 data_types:
@@ -529,17 +531,14 @@ node_types:
       FlowSchema defines the schema of a group of flows. Note that a flow is made up of a
       set of inbound API requests with similar attributes and is identified by a pair of strings:
       the name of the FlowSchema and a "flow distinguisher".
+    derived_from: core:Resource
     metadata:
       x-kubernetes-group-version-kind:
         group: flowcontrol.apiserver.k8s.io
         kind: FlowSchema
         version: v1
+      namespaced: false
     properties:
-      metadata:
-        type: meta:ObjectMeta
-        description: >-
-          `metadata` is the standard object's metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
-        required: false
       spec:
         type: FlowSchemaSpec
         description: >-
@@ -554,17 +553,14 @@ node_types:
   PriorityLevelConfiguration:
     description: >-
       PriorityLevelConfiguration represents the configuration of a priority level.
+    derived_from: core:Resource
     metadata:
       x-kubernetes-group-version-kind:
         group: flowcontrol.apiserver.k8s.io
         kind: PriorityLevelConfiguration
         version: v1
+      namespaced: false
     properties:
-      metadata:
-        type: meta:ObjectMeta
-        description: >-
-          `metadata` is the standard object's metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
-        required: false
       spec:
         type: PriorityLevelConfigurationSpec
         description: >-

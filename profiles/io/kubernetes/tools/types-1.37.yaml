@@ -1,0 +1,406 @@
+resource.yaml: {}
+runtime.yaml: {}
+intstr.yaml: {}
+meta.yaml: {}
+authentication.yaml: {}
+authorization.yaml: {}
+core.yaml:
+  ConfigMap:
+    x-kubernetes-group-version-kind:
+      group: ''
+      kind: ConfigMap
+      version: v1
+    namespaced: true
+  Endpoints:
+    x-kubernetes-group-version-kind:
+      group: ''
+      kind: Endpoints
+      version: v1
+    namespaced: true
+  Event:
+    x-kubernetes-group-version-kind:
+      group: ''
+      kind: Event
+      version: v1
+    namespaced: true
+  LimitRange:
+    x-kubernetes-group-version-kind:
+      group: ''
+      kind: LimitRange
+      version: v1
+    namespaced: true
+  Namespace:
+    x-kubernetes-group-version-kind:
+      group: ''
+      kind: Namespace
+      version: v1
+    namespaced: false
+  Node:
+    x-kubernetes-group-version-kind:
+      group: ''
+      kind: Node
+      version: v1
+    namespaced: false
+  PersistentVolume:
+    x-kubernetes-group-version-kind:
+      group: ''
+      kind: PersistentVolume
+      version: v1
+    namespaced: false
+  PersistentVolumeClaim:
+    x-kubernetes-group-version-kind:
+      group: ''
+      kind: PersistentVolumeClaim
+      version: v1
+    namespaced: true
+  Pod:
+    x-kubernetes-group-version-kind:
+      group: ''
+      kind: Pod
+      version: v1
+    namespaced: true
+  PodTemplate:
+    x-kubernetes-group-version-kind:
+      group: ''
+      kind: PodTemplate
+      version: v1
+    namespaced: true
+  ReplicationController:
+    x-kubernetes-group-version-kind:
+      group: ''
+      kind: ReplicationController
+      version: v1
+    namespaced: true
+  ResourceQuota:
+    x-kubernetes-group-version-kind:
+      group: ''
+      kind: ResourceQuota
+      version: v1
+    namespaced: true
+  Secret:
+    x-kubernetes-group-version-kind:
+      group: ''
+      kind: Secret
+      version: v1
+    namespaced: true
+  Service:
+    x-kubernetes-group-version-kind:
+      group: ''
+      kind: Service
+      version: v1
+    namespaced: true
+  ServiceAccount:
+    x-kubernetes-group-version-kind:
+      group: ''
+      kind: ServiceAccount
+      version: v1
+    namespaced: true
+  Resource: {}
+  NamespacedResource: {}
+dra.yaml:
+  DeviceClass:
+    x-kubernetes-group-version-kind:
+      group: resource.k8s.io
+      kind: DeviceClass
+      version: v1
+    namespaced: false
+  DeviceTaintRule:
+    x-kubernetes-group-version-kind:
+      group: resource.k8s.io
+      kind: DeviceTaintRule
+      version: v1
+    namespaced: false
+  ResourceClaim:
+    x-kubernetes-group-version-kind:
+      group: resource.k8s.io
+      kind: ResourceClaim
+      version: v1
+    namespaced: true
+  ResourceClaimTemplate:
+    x-kubernetes-group-version-kind:
+      group: resource.k8s.io
+      kind: ResourceClaimTemplate
+      version: v1
+    namespaced: true
+  ResourceSlice:
+    x-kubernetes-group-version-kind:
+      group: resource.k8s.io
+      kind: ResourceSlice
+      version: v1
+    namespaced: false
+autoscaling.yaml:
+  HorizontalPodAutoscaler:
+    x-kubernetes-group-version-kind:
+      group: autoscaling
+      kind: HorizontalPodAutoscaler
+      version: v2
+    namespaced: true
+admissionregistration.yaml:
+  MutatingAdmissionPolicy:
+    x-kubernetes-group-version-kind:
+      group: admissionregistration.k8s.io
+      kind: MutatingAdmissionPolicy
+      version: v1
+    namespaced: false
+  MutatingAdmissionPolicyBinding:
+    x-kubernetes-group-version-kind:
+      group: admissionregistration.k8s.io
+      kind: MutatingAdmissionPolicyBinding
+      version: v1
+    namespaced: false
+  MutatingWebhookConfiguration:
+    x-kubernetes-group-version-kind:
+      group: admissionregistration.k8s.io
+      kind: MutatingWebhookConfiguration
+      version: v1
+    namespaced: false
+  ValidatingAdmissionPolicy:
+    x-kubernetes-group-version-kind:
+      group: admissionregistration.k8s.io
+      kind: ValidatingAdmissionPolicy
+      version: v1
+    namespaced: false
+  ValidatingAdmissionPolicyBinding:
+    x-kubernetes-group-version-kind:
+      group: admissionregistration.k8s.io
+      kind: ValidatingAdmissionPolicyBinding
+      version: v1
+    namespaced: false
+  ValidatingWebhookConfiguration:
+    x-kubernetes-group-version-kind:
+      group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+      version: v1
+    namespaced: false
+apps.yaml:
+  ControllerRevision:
+    x-kubernetes-group-version-kind:
+      group: apps
+      kind: ControllerRevision
+      version: v1
+    namespaced: true
+  DaemonSet:
+    x-kubernetes-group-version-kind:
+      group: apps
+      kind: DaemonSet
+      version: v1
+    namespaced: true
+  Deployment:
+    x-kubernetes-group-version-kind:
+      group: apps
+      kind: Deployment
+      version: v1
+    namespaced: true
+  ReplicaSet:
+    x-kubernetes-group-version-kind:
+      group: apps
+      kind: ReplicaSet
+      version: v1
+    namespaced: true
+  StatefulSet:
+    x-kubernetes-group-version-kind:
+      group: apps
+      kind: StatefulSet
+      version: v1
+    namespaced: true
+batch.yaml:
+  CronJob:
+    x-kubernetes-group-version-kind:
+      group: batch
+      kind: CronJob
+      version: v1
+    namespaced: true
+  Job:
+    x-kubernetes-group-version-kind:
+      group: batch
+      kind: Job
+      version: v1
+    namespaced: true
+certificates.yaml:
+  CertificateSigningRequest:
+    x-kubernetes-group-version-kind:
+      group: certificates.k8s.io
+      kind: CertificateSigningRequest
+      version: v1
+    namespaced: false
+  ClusterTrustBundle:
+    x-kubernetes-group-version-kind:
+      group: certificates.k8s.io
+      kind: ClusterTrustBundle
+      version: v1
+    namespaced: false
+  PodCertificateRequest:
+    x-kubernetes-group-version-kind:
+      group: certificates.k8s.io
+      kind: PodCertificateRequest
+      version: v1
+    namespaced: true
+coordination.yaml:
+  Lease:
+    x-kubernetes-group-version-kind:
+      group: coordination.k8s.io
+      kind: Lease
+      version: v1
+    namespaced: true
+discovery.yaml:
+  EndpointSlice:
+    x-kubernetes-group-version-kind:
+      group: discovery.k8s.io
+      kind: EndpointSlice
+      version: v1
+    namespaced: true
+events.yaml:
+  Event:
+    x-kubernetes-group-version-kind:
+      group: events.k8s.io
+      kind: Event
+      version: v1
+    namespaced: true
+flowcontrol.yaml:
+  FlowSchema:
+    x-kubernetes-group-version-kind:
+      group: flowcontrol.apiserver.k8s.io
+      kind: FlowSchema
+      version: v1
+    namespaced: false
+  PriorityLevelConfiguration:
+    x-kubernetes-group-version-kind:
+      group: flowcontrol.apiserver.k8s.io
+      kind: PriorityLevelConfiguration
+      version: v1
+    namespaced: false
+networking.yaml:
+  IPAddress:
+    x-kubernetes-group-version-kind:
+      group: networking.k8s.io
+      kind: IPAddress
+      version: v1
+    namespaced: false
+  Ingress:
+    x-kubernetes-group-version-kind:
+      group: networking.k8s.io
+      kind: Ingress
+      version: v1
+    namespaced: true
+  IngressClass:
+    x-kubernetes-group-version-kind:
+      group: networking.k8s.io
+      kind: IngressClass
+      version: v1
+    namespaced: false
+  NetworkPolicy:
+    x-kubernetes-group-version-kind:
+      group: networking.k8s.io
+      kind: NetworkPolicy
+      version: v1
+    namespaced: true
+  ServiceCIDR:
+    x-kubernetes-group-version-kind:
+      group: networking.k8s.io
+      kind: ServiceCIDR
+      version: v1
+    namespaced: false
+node.yaml:
+  RuntimeClass:
+    x-kubernetes-group-version-kind:
+      group: node.k8s.io
+      kind: RuntimeClass
+      version: v1
+    namespaced: false
+policy.yaml:
+  PodDisruptionBudget:
+    x-kubernetes-group-version-kind:
+      group: policy
+      kind: PodDisruptionBudget
+      version: v1
+    namespaced: true
+rbac.yaml:
+  ClusterRole:
+    x-kubernetes-group-version-kind:
+      group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      version: v1
+    namespaced: false
+  ClusterRoleBinding:
+    x-kubernetes-group-version-kind:
+      group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+      version: v1
+    namespaced: false
+  Role:
+    x-kubernetes-group-version-kind:
+      group: rbac.authorization.k8s.io
+      kind: Role
+      version: v1
+    namespaced: true
+  RoleBinding:
+    x-kubernetes-group-version-kind:
+      group: rbac.authorization.k8s.io
+      kind: RoleBinding
+      version: v1
+    namespaced: true
+scheduling.yaml:
+  PriorityClass:
+    x-kubernetes-group-version-kind:
+      group: scheduling.k8s.io
+      kind: PriorityClass
+      version: v1
+    namespaced: false
+storage.yaml:
+  CSIDriver:
+    x-kubernetes-group-version-kind:
+      group: storage.k8s.io
+      kind: CSIDriver
+      version: v1
+    namespaced: false
+  CSINode:
+    x-kubernetes-group-version-kind:
+      group: storage.k8s.io
+      kind: CSINode
+      version: v1
+    namespaced: false
+  CSIStorageCapacity:
+    x-kubernetes-group-version-kind:
+      group: storage.k8s.io
+      kind: CSIStorageCapacity
+      version: v1
+    namespaced: true
+  StorageClass:
+    x-kubernetes-group-version-kind:
+      group: storage.k8s.io
+      kind: StorageClass
+      version: v1
+    namespaced: false
+  VolumeAttachment:
+    x-kubernetes-group-version-kind:
+      group: storage.k8s.io
+      kind: VolumeAttachment
+      version: v1
+    namespaced: false
+  VolumeAttributesClass:
+    x-kubernetes-group-version-kind:
+      group: storage.k8s.io
+      kind: VolumeAttributesClass
+      version: v1
+    namespaced: false
+storagemigration.yaml:
+  StorageVersionMigration:
+    x-kubernetes-group-version-kind:
+      group: storagemigration.k8s.io
+      kind: StorageVersionMigration
+      version: v1
+    namespaced: false
+apiextensions.yaml:
+  CustomResourceDefinition:
+    x-kubernetes-group-version-kind:
+      group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      version: v1
+    namespaced: false
+apiregistration.yaml:
+  APIService:
+    x-kubernetes-group-version-kind:
+      group: apiregistration.k8s.io
+      kind: APIService
+      version: v1
+    namespaced: false

@@ -57,15 +57,23 @@ curl -o k8s-openapi-v2.json \
 To pin a specific Kubernetes version instead, set `BRANCH` explicitly
 (`BRANCH=release-1.37` for this profile).
 
-### 2. Convert to TOSCA with `oas2tosca --kubernetes`
+### 2. Convert to TOSCA with `any2tosca --format kubernetes`
 
-`oas2tosca` is part of [any2tosca](https://github.com/ubicity-corp/any2tosca) (`pip install "any2tosca>=0.2"`).
-With `--kubernetes` it writes one TOSCA 2.0 file per API group, packaged as one
-profile:
+[any2tosca](https://github.com/ubicity-corp/any2tosca) (`pip install "any2tosca>=1.1"`)
+writes one TOSCA 2.0 file per API group, packaged as one profile. Run it from
+`io/kubernetes/1.37/` with this profile's rules file,
+[`../tools/rules.yaml`](../tools/rules.yaml):
 
 ```bash
-oas2tosca --kubernetes k8s-openapi-v2.json --profile io.kubernetes:1.37 -o k8s-generated
+any2tosca --format kubernetes --base-types --split ../tools/rules.yaml \
+  k8s-openapi-v2.json --profile io.kubernetes:1.37 \
+  --manifest ../tools/types-1.37.yaml -o k8s-generated
 ```
+
+The rules file holds any2tosca's packaged Kubernetes split rules unchanged, and
+this profile's additions to the generated files: the external profile imports
+(Part 2, Step 1) and the declarations it adds to the generated base types
+(Steps 2 and 3).
 
 What the generated files contain:
 
@@ -78,12 +86,16 @@ What the generated files contain:
   dependency order, and `TOSCA.meta` names it as the entry definitions.
 - **Node types** for the resources: the schemas the API creates in a collection
   it can also read back. Action requests (`Binding`, `Eviction`, `TokenRequest`,
-  the access reviews) and `Scale` are data types. No node type derives from
-  another.
+  the access reviews) and `Scale` are data types.
+- **Base types.** `core.yaml` holds `Resource`, which declares `metadata`, and
+  `NamespacedResource`, derived from it. Every resource derives from
+  `NamespacedResource` when it is created in a namespace and from `Resource`
+  otherwise, and declares no `metadata` of its own. The rules file gives both their
+  hand-written declarations (Part 2, Steps 2 and 3).
 - **Resource metadata.** Each resource node type carries its
-  `x-kubernetes-group-version-kind` as metadata (`group: ''` for the core group),
-  has no `apiVersion` or `kind` property (the type determines both), and declares
-  `status` as an attribute.
+  `x-kubernetes-group-version-kind` (`group: ''` for the core group) and
+  `namespaced` as metadata, has no `apiVersion` or `kind` property (the type
+  determines both), and declares `status` as an attribute.
 - **Merge semantics** of lists and maps (`x-kubernetes-list-type`,
   `x-kubernetes-list-map-keys`, `x-kubernetes-map-type`) as property metadata.
 - **Embedded resources.** A resource used as a value inside another schema has a
@@ -103,67 +115,22 @@ Copy the generated files, except `profile.yaml` and `TOSCA.meta`, into
 `io/kubernetes/1.37/`, and set the `imports` list of the profile's `profile.yaml`
 to the generated one.
 
-Generated node types, by file:
+The generated node types of each file, with their group-version-kind and
+whether they are namespaced, are listed in
+[`../tools/types-1.37.yaml`](../tools/types-1.37.yaml), which the run writes
+(`--manifest`).
 
-**admissionregistration.yaml:** `MutatingAdmissionPolicy`,
-`MutatingAdmissionPolicyBinding`, `MutatingWebhookConfiguration`,
-`ValidatingAdmissionPolicy`, `ValidatingAdmissionPolicyBinding`,
-`ValidatingWebhookConfiguration`
-
-**apiextensions.yaml:** `CustomResourceDefinition`
-
-**apiregistration.yaml:** `APIService`
-
-**apps.yaml:** `ControllerRevision`, `DaemonSet`, `Deployment`, `ReplicaSet`,
-`StatefulSet`
-
-**autoscaling.yaml:** `HorizontalPodAutoscaler`
-
-**batch.yaml:** `CronJob`, `Job`
-
-**certificates.yaml:** `CertificateSigningRequest`, `ClusterTrustBundle`,
-`PodCertificateRequest`
-
-**coordination.yaml:** `Lease`
-
-**core.yaml:** `ConfigMap`, `Endpoints`, `Event`, `LimitRange`, `Namespace`,
-`Node`, `PersistentVolume`, `PersistentVolumeClaim`, `Pod`, `PodTemplate`,
-`ReplicationController`, `ResourceQuota`, `Secret`, `Service`, `ServiceAccount`
-
-**discovery.yaml:** `EndpointSlice`
-
-**dra.yaml:** `DeviceClass`, `DeviceTaintRule`, `ResourceClaim`,
-`ResourceClaimTemplate`, `ResourceSlice`
-
-**events.yaml:** `Event`
-
-**flowcontrol.yaml:** `FlowSchema`, `PriorityLevelConfiguration`
-
-**networking.yaml:** `IPAddress`, `Ingress`, `IngressClass`, `NetworkPolicy`,
-`ServiceCIDR`
-
-**node.yaml:** `RuntimeClass`
-
-**policy.yaml:** `PodDisruptionBudget`
-
-**rbac.yaml:** `ClusterRole`, `ClusterRoleBinding`, `Role`, `RoleBinding`
-
-**scheduling.yaml:** `PriorityClass`
-
-**storage.yaml:** `CSIDriver`, `CSINode`, `CSIStorageCapacity`, `StorageClass`,
-`VolumeAttachment`, `VolumeAttributesClass`
-
-**storagemigration.yaml:** `StorageVersionMigration`
-
-This repository keeps the output of the separate `oas2tosca` tool for 1.35
-at [`profiles/io/k8s/`](../../k8s/).
+The community repository (`tosca-community-contributions`) keeps the output
+of the separate `oas2tosca` tool for 1.35 at `profiles/io/k8s/`. The
+any2tosca design (`business/engineering/design/any2tosca-kubernetes.md`,
+*Baseline comparison*) lists how the 1.35 generation differs from it.
 
 ---
 
 ## Part 2 — Post-processing (manual)
 
-The generated node types are flat: none derives from another. Post-processing
-turns them into a DRY, working profile. Apply the steps in order. The overarching goals are:
+The generated node types derive from the two generated base types and nothing
+else. Post-processing turns them into a DRY, working profile. Apply the steps in order. The overarching goals are:
 
 1. **Introduce inheritance** to promote DRY (don't repeat yourself).
 2. **Introduce capabilities and requirements** to formalize the allowed
@@ -171,41 +138,67 @@ turns them into a DRY, working profile. Apply the steps in order. The overarchin
 3. **Wire `spec` values across relationships** with `$get_property` /
    `$get_attribute` so template authors don't repeat them.
 
-### Step 1 — Add the external profile import
+When the profile is regenerated, [`../tools/merge_profile.py`](../tools/merge_profile.py)
+reapplies the edits these steps made to the previous version, by three-way merge:
+the previous generator output, the published profile, and the new generator
+output. It prints every hand edit it carries over and every one it does not.
+The steps below then describe what the merged profile holds, and are applied by
+hand only for new types.
 
-The hand-written additions in the steps below use types from another profile.
-Add `- profile: community.tosca.technology.base:0.2` (namespace `base`) to
-`core.yaml` and `apps.yaml`, the files those additions go into. It provides the
-`Root` node type, the `Bash` artifact type (Step 7), and, through its own
-`community.tosca.core` import, the base capability and relationship types.
+```bash
+python ../tools/merge_profile.py . k8s-previous k8s-generated k8s-merged
+```
 
-### Step 2 — Introduce the top-level `Resource` node type
+`k8s-previous` is the generator output the published profile was made from: the
+command above, run on the specification of the published version. The base types and the derivation from them are the
+generator's, so the merge does not reapply a hand-written `derived_from` that names
+`Resource` or `NamespacedResource`; what the profile adds to the base types lives
+in the rules file.
 
-Introduce a base `Resource` node type that all resource node types inherit from:
+### Step 1 — Add the external profile imports
 
-- **Define** the `metadata` property on `Resource`, inherited by all node types.
-- The generated types already have no `apiVersion` or `kind` property, carry
-  their `x-kubernetes-group-version-kind` metadata, and declare `status` as an
-  attribute (Part 1, Step 2). The lifecycle artifacts hard-code the manifest's
-  `apiVersion` and `kind` (Part 3).
+The hand-written additions in the steps below use types from other profiles.
+The rules file's `imports` adds them to `core.yaml` and `apps.yaml`, the files
+those additions go into:
 
-### Step 3 — Separate cluster-scoped from namespaced resources
+- `community.tosca.core:0.2` (default namespace).
+- `community.tosca.technology.base:0.2` (namespace `base`): the `base:Root` node type the base
+  types derive from, the `base:KubernetesHosting` capability and `base:ContainedBy`
+  relationship the `cluster` requirement names (Step 2), the capability and
+  relationship types the profile's own types derive from (Step 5), and the
+  `base:Bash` artifact type (Step 7).
 
-**Cluster-scoped** resources (not namespaced) derive directly from `Resource`:
+### Step 2 — The `Resource` base type
 
-- **core:** `Namespace`, `Node`, `PersistentVolume`
-- **rbac:** `ClusterRole`, `ClusterRoleBinding`
-- **storage:** `CSIDriver`, `CSINode`, `CSIStorageCapacity`, `StorageClass`,
-  `VolumeAttachment`, `VolumeAttributesClass`
-- **networking:** `IngressClass`, `IPAddress`, `ServiceCIDR`
+The generator writes `Resource` with the `metadata` property every resource
+shares. The rules file's `extend` adds:
 
-Introduce a **`NamespacedResource`** node type for everything else:
+- `derived_from: base:Root`;
+- a mandatory `cluster` requirement for the cluster the resource is created in:
+  the `base:KubernetesHosting` capability, through `base:ContainedBy`, with no
+  node type named, so any node that advertises the capability qualifies;
+- the `standard` interface's inputs: the kubeconfig and context, read from the
+  `credentials` of the capability the `cluster` requirement is bound to, and the
+  resource's `metadata`.
 
-- Derives from `Resource`.
-- Has an optional requirement for a `Namespace` (via the `ScopedBy` relationship
-  → `Scope` capability).
-- Sets `metadata.namespace` to the name of the target namespace.
-- All remaining node types derive from `NamespacedResource`.
+The generated types have no `apiVersion` or `kind` property, carry their
+`x-kubernetes-group-version-kind` metadata, and declare `status` as an attribute
+(Part 1, Step 2). The lifecycle artifacts hard-code the manifest's `apiVersion`
+and `kind` (Part 3).
+
+### Step 3 — Cluster-scoped and namespaced resources
+
+A resource created in a namespace derives from `NamespacedResource`, and a
+cluster-scoped one directly from `Resource`, by the `namespaced` metadata the
+generator reads from the specification's collection paths; the manifest
+([`../tools/types-1.37.yaml`](../tools/types-1.37.yaml)) lists both kinds.
+
+The generator writes `NamespacedResource`, derived from `Resource`. The rules
+file's `extend` adds:
+
+- an optional requirement for a `Namespace` (the `Scope` capability, through the
+  `ScopedBy` relationship);
+- `metadata.namespace`, set to the name of the target namespace.
 
 ### Step 4 — Introduce workload types
 
@@ -220,7 +213,11 @@ Introduce a **`NamespacedResource`** node type for everything else:
 ### Step 5 — Introduce capabilities and requirements
 
 Formalize the allowed interactions between resources using the profile's
-capability and relationship types (defined in `core.yaml`):
+capability and relationship types (defined in `core.yaml`). `Scope` derives from
+`base:Scope` and `ScopedBy` from `base:ScopedBy`, so a namespace scopes its
+resources as the cluster scopes the namespace; `Identity` and `Workload` derive
+from `base:Feature`, and `RunsAs`, `Controls` and `Exposes` from
+`base:DependsOn`:
 
 | Capability | Advertised by | Consumed via relationship |
 |---|---|---|

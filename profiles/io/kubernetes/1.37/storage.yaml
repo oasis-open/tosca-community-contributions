@@ -1,12 +1,12 @@
 tosca_definitions_version: tosca_2_0
 description: Types generated from JSON Schema by any2tosca
 imports:
-- url: meta.yaml
-  namespace: meta
-- url: resource.yaml
-  namespace: resource
 - url: core.yaml
   namespace: core
+- url: resource.yaml
+  namespace: resource
+- url: meta.yaml
+  namespace: meta
 data_types:
   CSIDriverSpec:
     description: CSIDriverSpec is the specification of a CSIDriver.
@@ -509,6 +509,7 @@ node_types:
         group: storage.k8s.io
         kind: CSIDriver
         version: v1
+      namespaced: false
     properties:
       spec:
         type: CSIDriverSpec
@@ -529,6 +530,7 @@ node_types:
         group: storage.k8s.io
         kind: CSINode
         version: v1
+      namespaced: false
     properties:
       spec:
         type: CSINodeSpec
@@ -565,12 +567,13 @@ node_types:
       is unset, it falls back to a comparison against the less precise Capacity. If that is
       also unset, the scheduler assumes that capacity is insufficient and tries some other
       node.
-    derived_from: core:Resource
+    derived_from: core:NamespacedResource
     metadata:
       x-kubernetes-group-version-kind:
         group: storage.k8s.io
         kind: CSIStorageCapacity
         version: v1
+      namespaced: true
     properties:
       capacity:
         type: resource:Quantity
@@ -624,6 +627,7 @@ node_types:
         group: storage.k8s.io
         kind: StorageClass
         version: v1
+      namespaced: false
     properties:
       allowVolumeExpansion:
         type: boolean
@@ -691,6 +695,7 @@ node_types:
         group: storage.k8s.io
         kind: VolumeAttachment
         version: v1
+      namespaced: false
     properties:
       spec:
         type: VolumeAttachmentSpec
@@ -715,6 +720,7 @@ node_types:
         group: storage.k8s.io
         kind: VolumeAttributesClass
         version: v1
+      namespaced: false
     properties:
       driverName:
         type: string

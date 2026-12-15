@@ -1,10 +1,10 @@
 tosca_definitions_version: tosca_2_0
 description: Types generated from JSON Schema by any2tosca
 imports:
-- url: meta.yaml
-  namespace: meta
 - url: core.yaml
   namespace: core
+- url: meta.yaml
+  namespace: meta
 data_types:
   EventSeries:
     description: >-
@@ -33,11 +33,13 @@ node_types:
       a given Reason reflecting a consistent underlying trigger, or the continued existence
       of events with that Reason.  Events should be treated as informative, best-effort, supplemental
       data.
+    derived_from: core:NamespacedResource
     metadata:
       x-kubernetes-group-version-kind:
         group: events.k8s.io
         kind: Event
         version: v1
+      namespaced: true
     properties:
       action:
         type: string
@@ -75,11 +77,6 @@ node_types:
         description: >-
           eventTime is the time when this Event was first observed. It is required.
         required: true
-      metadata:
-        type: meta:ObjectMeta
-        description: >-
-          metadata is the standard object's metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
-        required: false
       note:
         type: string
         description: >-

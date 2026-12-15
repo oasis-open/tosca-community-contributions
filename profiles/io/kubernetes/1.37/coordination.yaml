@@ -1,6 +1,8 @@
 tosca_definitions_version: tosca_2_0
 description: Types generated from JSON Schema by any2tosca
 imports:
+- url: core.yaml
+  namespace: core
 - url: meta.yaml
   namespace: meta
 data_types:
@@ -50,17 +52,14 @@ data_types:
 node_types:
   Lease:
     description: Lease defines a lease concept.
+    derived_from: core:NamespacedResource
     metadata:
       x-kubernetes-group-version-kind:
         group: coordination.k8s.io
         kind: Lease
         version: v1
+      namespaced: true
     properties:
-      metadata:
-        type: meta:ObjectMeta
-        description: >-
-          metadata is the standard object metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
-        required: false
       spec:
         type: LeaseSpec
         description: >-

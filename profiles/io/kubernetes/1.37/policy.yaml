@@ -3,6 +3,8 @@ description: Types generated from JSON Schema by any2tosca
 imports:
 - url: meta.yaml
   namespace: meta
+- url: core.yaml
+  namespace: core
 - url: intstr.yaml
   namespace: intstr
 data_types:
@@ -167,17 +169,14 @@ node_types:
     description: >-
       PodDisruptionBudget is an object to define the max disruption that can be caused to
       a collection of pods
+    derived_from: core:NamespacedResource
     metadata:
       x-kubernetes-group-version-kind:
         group: policy
         kind: PodDisruptionBudget
         version: v1
+      namespaced: true
     properties:
-      metadata:
-        type: meta:ObjectMeta
-        description: >-
-          metadata is the standard object's metadata. More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
-        required: false
       spec:
         type: PodDisruptionBudgetSpec
         description: >-

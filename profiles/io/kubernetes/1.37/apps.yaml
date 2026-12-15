@@ -1,14 +1,15 @@
 tosca_definitions_version: tosca_2_0
 description: Types generated from JSON Schema by any2tosca
 imports:
+- profile: community.tosca.core:0.2
 - profile: community.tosca.technology.base:0.2
   namespace: base
+- url: core.yaml
+  namespace: core
 - url: runtime.yaml
   namespace: runtime
 - url: meta.yaml
   namespace: meta
-- url: core.yaml
-  namespace: core
 - url: intstr.yaml
   namespace: intstr
 data_types:
@@ -782,6 +783,7 @@ node_types:
         group: apps
         kind: ControllerRevision
         version: v1
+      namespaced: true
     properties:
       data:
         type: runtime:RawExtension
@@ -800,6 +802,7 @@ node_types:
         group: apps
         kind: DaemonSet
         version: v1
+      namespaced: true
     properties:
       spec:
         type: DaemonSetSpec
@@ -821,6 +824,7 @@ node_types:
         group: apps
         kind: Deployment
         version: v1
+      namespaced: true
     properties:
       spec:
         description: Specification of the desired behavior of the Deployment.
@@ -868,6 +872,7 @@ node_types:
         group: apps
         kind: ReplicaSet
         version: v1
+      namespaced: true
     properties:
       spec:
         type: ReplicaSetSpec
@@ -897,6 +902,7 @@ node_types:
         group: apps
         kind: StatefulSet
         version: v1
+      namespaced: true
     properties:
       spec:
         type: StatefulSetSpec

@@ -1,6 +1,8 @@
 tosca_definitions_version: tosca_2_0
 description: Types generated from JSON Schema by any2tosca
 imports:
+- url: core.yaml
+  namespace: core
 - url: meta.yaml
   namespace: meta
 data_types:
@@ -941,17 +943,14 @@ node_types:
     description: >-
       CustomResourceDefinition represents a resource that should be exposed on the API server.  Its
       name MUST be in the format <.spec.name>.<.spec.group>.
+    derived_from: core:Resource
     metadata:
       x-kubernetes-group-version-kind:
         group: apiextensions.k8s.io
         kind: CustomResourceDefinition
         version: v1
+      namespaced: false
     properties:
-      metadata:
-        type: meta:ObjectMeta
-        description: >-
-          Standard object's metadata More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
-        required: false
       spec:
         type: CustomResourceDefinitionSpec
         description: spec describes how the user wants the resources to appear
