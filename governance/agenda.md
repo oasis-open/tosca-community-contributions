@@ -6,7 +6,8 @@
 The last meeting before the break, aiming to finish the `io.kubernetes` work. Part 2 brings back
 the hosting proposal, prototyped as agreed on 12-09, for adoption. Part 3 is the other half of
 taking the implementations out of the profile, implementing files for operations, on which
-Roberto is commenting. Part 4 is carried from 12-09, and Part 5 is what to pick up in January.
+Roberto is commenting. Part 4 proposes restructuring the test suite so that each case carries its
+context. Part 5 is carried from 12-09, and Part 6 is what to pick up in January.
 
 ---
 
@@ -18,6 +19,13 @@ Roberto is commenting. Part 4 is carried from 12-09, and Part 5 is what to pick 
   the processor's stderr and the documented pattern matches the generated tests (#412, #415).
 - **The hosting proposal is prototyped (#414)**, with the binding proposal's corrections. What the
   prototype found is Part 2.
+- **Paul's #418 is merged, and he filed #416 and #417.** #418 adds placeholder scripts for the
+  function-definition cases; #416 asks that a run report the processor's name and version; #417
+  asks that every profile in the repository be validated. Reviewing them led to Part 4.
+- **Replies to Tal on tosca-specs#381 and #382** (I70, I71): a node filter is a declarative
+  condition, so its wording and its keyname both stand, with the evaluation-order gap #381 points
+  at offered as an issue of its own and the retitling of §8.6 supported as an editorial change.
+  Both go to the next TC meeting.
 - **Roberto met Tal and Damien in Rome on 12-10**: what came of it for these meetings,
   implementing files, `$if` and policies.
 
@@ -59,7 +67,7 @@ specification says about a mapped requirement whose target is substituted, goes 
 
 ---
 
-## Part 3 — Implementing files for operations — 15 min · **input wanted** · *I43* · [proposal](../profiles/community/tosca/docs/spec-implementation-binding-proposal.md)
+## Part 3 — Implementing files for operations — 10 min · **input wanted** · *I43* · [proposal](../profiles/community/tosca/docs/spec-implementation-binding-proposal.md)
 
 An interface operation declared in a profile can receive an implementation only through a derived
 type, so an orchestrator has to publish a profile of its own to supply one. Implementing files
@@ -73,7 +81,35 @@ operations included.
 
 ---
 
-## Part 4 — A third mechanism for translating between levels — 10 min · **decision sought** · *I67* · [modeling-methodology](../profiles/community/tosca/docs/modeling-methodology.md#translating-between-levels-of-abstraction)
+## Part 4 — How a test case carries its context — 10 min · **input wanted** · *I74* · [proposal](../tests/structure-proposal.md)
+
+A case in the test suite is a loose TOSCA file in a directory it shares with other cases, so a
+processor has no archive to resolve an artifact or an import against: `tosca-validate` reports
+every function-definition case's script as missing, which #418's placeholders cannot change.
+Wrapping each case as a CSAR fails the many that are fragments, and nothing in the structure lets
+a case be deployed, Levels 2 and 3. The proposal:
+
+- **The specification's 149 examples leave the suite** for a collection of their own, where
+  validating them serves tosca-specs#56: they illustrate the text, while a conformance case
+  states an expectation about a processor.
+- **One parametrized test replaces the 422 generated pytest files.** Each case's kind (snippet,
+  profile, service, CSAR) and expected result are inferred from its content and its `-inv` name,
+  with a short description only where a case differs from its default.
+- **The runner builds each case's context in a temporary directory**, writing a `TOSCA.meta`
+  only for a profile or service, so nothing is written into the shared directories and cases run
+  in parallel.
+- **Levels 2 and 3 run only for cases that declare them**, and only those cases become
+  directories of their own; the wrapper gains `version` (#416), `outputs`, `deploy` and `delete`.
+- **Known deviations are recorded per processor** and run as expected failures with reasons;
+  support files and external profiles move to `tests/support/`; the community profiles become
+  cases of their own, reported apart (#417).
+
+**Input wanted:** whether this is the direction, Paul maintaining the suite and deciding its open
+questions as the runner is built.
+
+---
+
+## Part 5 — A third mechanism for translating between levels — 10 min · **decision sought** · *I67* · [modeling-methodology](../profiles/community/tosca/docs/modeling-methodology.md#translating-between-levels-of-abstraction)
 
 Carried from 12-09. The methodology names derivation and substitution; binding a requirement to a
 capability is a third, already in use for placement and in *Two Dimensions*. The amendment is
@@ -85,7 +121,7 @@ decision recorded.
 
 ---
 
-## Part 5 — Before the break — 5 min
+## Part 6 — Before the break — 5 min
 
 - **What the `0.2` release carries**, and whether it waits for the hosting capability to be in the
   profiles and `io.kubernetes:1.37` to onboard against them.
@@ -97,23 +133,17 @@ decision recorded.
 
 ## If time permits
 
-- **How a test case carries its context (I74,
-  [proposal](../tests/structure-proposal.md))**: loose YAML cases have no archive to resolve
-  artifacts and imports against, and cannot be run as deployments; whether cases that are
-  deployable units become directories of their own, from reviewing Paul Jordan's #418, #416 and
-  #417.
 - **A type for public trust material (I65)**: both of us to bring a proposal around a concrete use
   case, from 12-02.
 - **An `$if` function (I69)**: compare the two signatures and semantics and propose one for `core`,
   or to the TC as a built-in.
-- **Tal's node filter issues (I70, I71)**, for the TC.
 - **What a platform is designated to be (I57)**, **I44, the relationship kind**, **orchestrated
   credentials (I27, I41)** and **the artifact calling convention (I10)**.
 
 ---
 
 **Decisions sought:** the hosting capability and its name (Part 2); the rule for choosing a
-mechanism (Part 4).
+mechanism (Part 5).
 
-**Input wanted:** implementing files for operations (Part 3); the `0.2` release and January
-(Part 5).
+**Input wanted:** implementing files for operations (Part 3); the test suite's structure
+(Part 4); the `0.2` release and January (Part 6).
