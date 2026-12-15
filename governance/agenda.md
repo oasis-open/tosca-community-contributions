@@ -6,144 +6,222 @@
 The last meeting before the break, aiming to finish the `io.kubernetes` work. Part 2 brings back
 the hosting proposal, prototyped as agreed on 12-09, for adoption. Part 3 is the other half of
 taking the implementations out of the profile, implementing files for operations, on which
-Roberto is commenting. Part 4 proposes restructuring the test suite so that each case carries its
-context. Part 5 is carried from 12-09, and Part 6 is what to pick up in January.
+Roberto is commenting. Part 4 proposes reorganizing the test suite. Part 5 revisits how we
+translate between levels, and Part 6 is what to pick up in January.
 
 ---
 
-## Part 1 — Since 12-09 — 5 min · **presentation**
+## Part 1 — What has happened since 12-09 — 5 min · **presentation**
 
-- **The test suite runs against Puccini too (#410, Paul Jordan).** A wrapper and a devcontainer
-  beside the `tosca-core` ones, so the same cases run against both validators.
-- **Test framework improvements (#411, #413, Paul)**, with follow-ups so that every case reports
-  the processor's stderr and the documented pattern matches the generated tests (#412, #415).
-- **The hosting proposal is prototyped (#414)**, with the binding proposal's corrections. What the
-  prototype found is Part 2.
+- **The test suite runs against Puccini too (#410, Paul Jordan).** Paul added a wrapper and a
+  devcontainer for Puccini beside the `tosca-core` ones, so the same cases run against both
+  validators.
+- **The test framework is improved (#411, #413, Paul).** Follow-ups make every case report the
+  processor's stderr, and bring the instructions for writing a test in line with what the test
+  generator writes (#412, #415).
+- **Corrections to the implementing-files proposal, and the hosting proposal tested (#414).** #414
+  was merged on 12-11. The hosting proposal was then tried out on a real set of profiles, which led
+  to the change presented in Part 2.
 - **Paul's #418 is merged, and he filed #416 and #417.** #418 adds placeholder scripts for the
   function-definition cases; #416 asks that a run report the processor's name and version; #417
   asks that every profile in the repository be validated. Reviewing them led to Part 4.
-- **Replies to Tal on tosca-specs#381 and #382** (I70, I71): a node filter is a declarative
-  condition, so its wording and its keyname both stand, with the evaluation-order gap #381 points
-  at offered as an issue of its own and the retitling of §8.6 supported as an editorial change.
-  Both go to the next TC meeting.
-- **Roberto met Tal and Damien in Rome on 12-10**: what came of it for these meetings,
-  implementing files, `$if` and policies.
+- **Replies to Tal on two node filter issues (tosca-specs#381 and #382; I70, I71).** In #381, Tal
+  asks that `SELF` be restricted while a node filter is evaluated. The reply argues that a node
+  filter is a condition the result must meet, not a step run at a particular moment, so the
+  current wording stands. It offers to file a separate issue on when a filter is evaluated. In
+  #382, Tal asks to rename `node_filter` to `capability_filter`. The reply argues that the filter
+  selects a node, so the name is right. It supports clearer wording in §8.6 without a rename. Both
+  go to the next TC meeting.
+- **Roberto met Tal and Damien in Rome on 12-10.** Roberto to report what came of it for
+  implementing files, `$if` and policies, and whether Tal will join these meetings.
 
 ---
 
 ## Part 2 — The hosting capability — 20 min · **decision sought** · *I73, I68, N28* · [proposal](../profiles/community/tosca/docs/kubernetes-hosting-proposal.md)
 
-N28 settled that a Kubernetes resource is placed on a capability carrying the credentials, not on
-a node type. I73 asked whether that generalizes. Prototyping it against one implementation's
-profiles found:
+On 12-09 we agreed (N28) that a Kubernetes resource should be hosted on a capability that carries
+the cluster's credentials, rather than on a particular node type. We also asked whether the same
+idea should apply to hosting in general (I73). The updated proposal says yes, and the change is now
+made in the profiles, so that `io.kubernetes:1.37` validates:
 
-- **Credentials are read across a requirement 124 times, in six path forms**, every one beside an
-  address read on the same path with a capability on the end. Reading the credentials from the
-  capability the requirement bound covers the forms that 103 of the 124 use.
-- **Three capability types already carry a credentials map of their own**: Kubernetes hosting, the
-  runtime a machine advertises, and an OCI registry a publisher deposits into. They have drifted
-  to two different entry schemas. The other four capabilities derived from `Container` are
-  containment a consumer never authenticates to.
-- **So a general hosting capability is an intermediate type**, between `Container` and the
-  capabilities a consumer authenticates to, declaring the map with its keys open and each
-  specialization narrowing them. It is free to insert while the technology column holds one
-  hosting capability, and dearer with each technology profile that picks one.
-- **The abstract column already has it**: `community.tosca.abstract.base` declares `Host` as the
-  ability of a platform to host other nodes. `Hosting` is the better name in both columns, since
-  `host: {type: Host}` gives one word to a requirement, a capability and its type. The credentials
-  map belongs in the technology column only: at the abstract level a login is supplied intent,
-  carried into the realization by a property mapping, and nothing reads it across a requirement.
-- **The management address stays off the capability.** The orchestrator reads it, not a consumer;
-  the address a consumer reaches a host by is an endpoint's, already a capability property; and a
-  kubeconfig carries the cluster's address with the credential.
+- **A new capability type, `KubernetesHosting`, in `technology.base`.** It holds the credentials a
+  resource needs to reach the cluster, in particular the kubeconfig, and the Kubernetes version the
+  cluster runs. A template can set these for a cluster that already exists, or the orchestrator
+  fills them in when it creates the cluster.
+- **A Kubernetes resource asks for this capability, not for a particular kind of node.** It gets
+  its kubeconfig from the capability it is connected to, so any node that offers the capability
+  can host it.
+- **A general `Hosting` capability type that `KubernetesHosting` derives from.** It defines the
+  credentials once for every kind of platform you log in to before you can use it. Each derived
+  type then says which kinds of credential it accepts. Capabilities that only mean "contained in",
+  such as a namespace, do not need credentials and do not derive from it.
+- **`Scope` and `ScopedBy` in `technology.base`**, so that a namespace scopes its resources the
+  same way the cluster scopes the namespace.
+- **`io.kubernetes:1.37` is regenerated with any2tosca 1.1.** The new release applies the
+  profile's additions from a rules file kept beside the profile in `io/kubernetes/tools/`,
+  including the `cluster` requirement, so a new Kubernetes release is generated without editing
+  the result by hand. The lifecycle artifacts are unchanged.
+- **The abstract profiles already have a hosting type, under the name `Host`.** We propose renaming
+  it `Hosting`, so that both sets of profiles use the same name, and so that `Host` no longer
+  shares its name with the `host` requirement and the `host` capability. The abstract type does
+  not get the credentials: at that level the login is something the user supplies, and it is
+  passed on to the implementation.
+- **The management address does not go on the capability.** Only the orchestrator uses it, and for
+  Kubernetes the kubeconfig already contains the cluster's address.
+- **Now is the time to do it.** `0.2` has not been released yet, so adding these types and renaming
+  `Host` will not break anyone. Both get harder once other profiles start to use them.
 
-**Decision sought:** a general `Hosting` capability in `technology.base` declaring the credentials
-map, with `KubernetesHosting` derived from it and `io.kubernetes`'s `cluster` requirement naming
-it; `Host` renamed `Hosting` in the abstract base profile; which kinds `KubernetesHosting` admits,
-`kubeconfig` alone or the list N19 settled for `ContainerPlatform`; whether the generator learns
-the `cluster` mapping or the profile keeps a hand edit; and whether to enumerate more facts for a
-hosting capability now or revise it as consumers arrive. The proposal's last question, what the
-specification says about a mapped requirement whose target is substituted, goes to the TC.
+**Decisions sought:**
+
+- Accept the change to `technology.base` and `io.kubernetes:1.37`, or say what to change in it.
+- Rename `Host` to `Hosting` in the abstract base profile.
+- Decide which credentials `KubernetesHosting` accepts: just a kubeconfig, as now, or also a token
+  and a client certificate, as N19 decided for `ContainerPlatform`.
+- Decide whether to list more properties for a hosting capability now, or add them later when
+  someone needs them.
+
+One question goes to the TC: the specification does not say clearly what happens to a mapped
+requirement when its target is substituted.
 
 ---
 
-## Part 3 — Implementing files for operations — 10 min · **input wanted** · *I43* · [proposal](../profiles/community/tosca/docs/spec-implementation-binding-proposal.md)
+## Part 3 — Implementing files for operations — 10 min · **decision sought, input wanted** · *I43* · [proposal](../profiles/community/tosca/docs/spec-implementation-binding-proposal.md)
 
-An interface operation declared in a profile can receive an implementation only through a derived
-type, so an orchestrator has to publish a profile of its own to supply one. Implementing files
-work for functions; extending them to operations is the other half of taking the implementations
-out of `io.kubernetes`. Roberto is commenting on the proposal. Open with it: the derivation rule,
-whether a type inherits an implementation refined on an ancestor, which a generic "apply the
-manifest" on `Resource` needs; and supporting definitions scoped to the implementing file.
+Today, a profile that declares an operation also has to say how it is implemented, or leave it to
+a derived type. So an orchestrator that wants to run `io.kubernetes` its own way has to publish a
+second profile of its own types. `io.kubernetes:1.37` still ships one set of scripts for this
+reason.
+
+The proposal lets an orchestrator supply its implementations in a separate file instead. The file
+says which profile it implements, and adds implementations to that profile's types without
+changing them or declaring new ones. The orchestrator is configured with the file, and templates
+keep importing the profile as they do today. This already works for functions; Part 3 is about
+extending it to operations, which is what lets the scripts leave `io.kubernetes`.
+
+Once we agree on this extension, the plan is to remove all interface definitions from the
+`io.kubernetes` profiles. The profiles would then describe only the Kubernetes resources, and each
+orchestrator would supply its interfaces and implementations in its own implementing file.
+
+That suggests a general rule for every community profile:
+
+> Community profiles define types, their properties, attributes, requirements, capabilities and
+> notifications. They do not define operations or implementations. Those are supplied by each
+> processor in its own implementing file.
+
+Notifications stay, because the events a node emits are part of what other components depend on.
+Two consequences: a community profile on its own no longer deploys anything, since deploying needs
+a processor's implementing file; and the rule takes effect together with the implements extension,
+since until then removing the operations would leave no way to implement the profiles. One
+question remains: whether a shared interface type such as `Standard` in `technology.base` goes as
+well, or stays as a common list of lifecycle operation names that no community type uses.
+
+Roberto is commenting on the proposal. The open questions:
+
+- **Do derived types inherit an implementation?** If a file implements `create` on `Resource`, do
+  `Deployment`, `Service` and every other resource get it too? A single "apply the manifest"
+  implementation for every Kubernetes resource needs the answer to be yes.
+- **Can the file declare its own helper types?** An implementation may need types of its own, for
+  example an interface type with the inputs its scripts expect. The question is whether the file
+  may declare them, visible only within the file.
+
+**Decision sought:** the rule for community profiles, and whether `Standard` stays.
 
 **Input wanted:** Roberto's comments, and whether the proposal is ready to go to the TC with
 operations included.
 
 ---
 
-## Part 4 — How a test case carries its context — 10 min · **input wanted** · *I74* · [proposal](../tests/structure-proposal.md)
+## Part 4 — Reorganizing the test suite — 10 min · **input wanted** · *I74* · [proposal](../tests/structure-proposal.md)
 
-A case in the test suite is a loose TOSCA file in a directory it shares with other cases, so a
-processor has no archive to resolve an artifact or an import against: `tosca-validate` reports
-every function-definition case's script as missing, which #418's placeholders cannot change.
-Wrapping each case as a CSAR fails the many that are fragments, and nothing in the structure lets
-a case be deployed, Levels 2 and 3. The proposal:
+Reviewing Paul's latest pull request showed a problem with how the test suite is organized. Each
+test case is a single TOSCA file, sitting in a folder with many other test cases. When a validator
+checks one of these files on its own, it has nowhere to look for the scripts or other files the
+test refers to, so it reports them as missing even when they are there. Many test cases are also
+copied from the examples in the specification, which show a piece of TOSCA rather than a complete
+profile or service. And nothing in the current layout lets a test case be deployed, which is what
+Levels 2 and 3 of the suite need.
 
-- **The specification's 149 examples leave the suite** for a collection of their own, where
-  validating them serves tosca-specs#56: they illustrate the text, while a conformance case
-  states an expectation about a processor.
-- **One parametrized test replaces the 422 generated pytest files.** Each case's kind (snippet,
-  profile, service, CSAR) and expected result are inferred from its content and its `-inv` name,
-  with a short description only where a case differs from its default.
-- **The runner builds each case's context in a temporary directory**, writing a `TOSCA.meta`
-  only for a profile or service, so nothing is written into the shared directories and cases run
-  in parallel.
-- **Levels 2 and 3 run only for cases that declare them**, and only those cases become
-  directories of their own; the wrapper gains `version` (#416), `outputs`, `deploy` and `delete`.
-- **Known deviations are recorded per processor** and run as expected failures with reasons;
-  support files and external profiles move to `tests/support/`; the community profiles become
-  cases of their own, reported apart (#417).
+The proposal:
 
-**Input wanted:** whether this is the direction, Paul maintaining the suite and deciding its open
-questions as the runner is built.
+- **Take the specification's examples out of the test suite.** There are 149 of them. They
+  illustrate the text; a test case states what a processor should do. Checking the examples is
+  still worth doing, but as a check on the specification, which tosca-specs#56 already asks for.
+- **Replace the 422 small test scripts with one.** Most test scripts differ only in whether the
+  file should pass or fail, which the file name already says. One script can work out what each
+  file is and what result to expect. A test case that needs something else gets a short
+  description file beside it.
+- **Give each test case its own temporary folder when it runs.** The test runner copies the test
+  file and the files it needs into it. Nothing is written into the shared folders, and tests can
+  run in parallel.
+- **Only test cases meant for deployment become folders of their own,** with their inputs and
+  everything else they need. The wrapper that runs a processor gets new commands to report its
+  version (#416), deploy, read outputs, and delete.
+- **Record where each processor is known to differ** from the expected result, with the reason, so
+  that a run shows which failures are already understood. Keep shared support files in one place,
+  and test the community profiles as well (#417), reported separately.
+
+**Input wanted:** whether this is the right direction. Paul maintains the suite and would settle
+the details as he builds it.
 
 ---
 
-## Part 5 — A third mechanism for translating between levels — 10 min · **decision sought** · *I67* · [modeling-methodology](../profiles/community/tosca/docs/modeling-methodology.md#translating-between-levels-of-abstraction)
+## Part 5 — What substitution preserves — 10 min · **decision sought** · *I67* · [modeling-methodology](../profiles/community/tosca/docs/modeling-methodology.md#what-substitution-preserves)
 
-Carried from 12-09. The methodology names derivation and substitution; binding a requirement to a
-capability is a third, already in use for placement and in *Two Dimensions*. The amendment is
-marked in both documents, with a rule for choosing: derivation refines an identity, binding a
-dependency, substitution a component. Part 2's hosting capability is binding at work.
+On 12-09 we discussed adding a third way of translating between levels: binding a requirement to a
+capability. On reflection, binding is not a way of translating. It is how a topology is built at
+any level, and it is what substitution has to keep.
 
-**Decision sought:** whether the rule holds; on agreement the callouts are removed and the
-decision recorded.
+A System View template describes a system's architecture as a topology: abstract components, and
+the relationships between them, each formed by binding a requirement to a capability. That
+topology is what stays the same when the template is translated into Administrator View
+templates. Substitution replaces each component with technology-specific nodes, and the
+substitution's requirement and capability mappings carry each binding across. The contract the
+binding expresses is kept, and the Administrator View templates wrap technology-specific node
+types around it.
+
+The amendment in the modeling methodology now says this: two mechanisms, derivation and
+substitution; a section on what substitution preserves; a concept that other components depend
+on modeled as a capability; and placement as completing the System View topology before
+substitution.
+
+**Decision sought:** whether this is the right reading; on agreement the callouts are removed and
+the decision recorded. If we do not reach it, it is first for January.
 
 ---
 
 ## Part 6 — Before the break — 5 min
 
-- **What the `0.2` release carries**, and whether it waits for the hosting capability to be in the
-  profiles and `io.kubernetes:1.37` to onboard against them.
-- **Dropping `io.kubernetes:1.35`** once 1.37 is repointed.
+- **What the `0.2` release includes**, and whether it waits for the hosting change in Part 2 to be
+  accepted. One candidate is a property saying what a platform is designated to become, so that
+  a substitution can tell apart platforms of the same type (I57). It was planned for `0.2`, but
+  nobody has proposed it yet.
+- **Dropping `io.kubernetes:1.35`.** 1.37 now validates, and the microservice substitution, the
+  only template that used 1.35, has been moved to 1.37.
+- **A goal for January: make the Online Boutique example work end to end.** The example and its
+  microservice substitution still use names that #398 removed (`MicroService`, and the old
+  `Endpoint` properties). The goal is for both forms of the example to validate with the new
+  hosting capability and `io.kubernetes:1.37`, and then to deploy (I66).
 - **January**: the date we resume, policies early in the year (I72), and Roberto's review of
-  Tal's `io.krm`.
+  Tal's `io.krm`. Also waiting for January: the relationship kind (I44), which needs a third
+  participant to decide; orchestrated credentials (I27, I41), which need fuller attendance; and
+  the artifact calling convention (I10), which needs Tal's input.
 
 ---
 
 ## If time permits
 
-- **A type for public trust material (I65)**: both of us to bring a proposal around a concrete use
-  case, from 12-02.
-- **An `$if` function (I69)**: compare the two signatures and semantics and propose one for `core`,
-  or to the TC as a built-in.
-- **What a platform is designated to be (I57)**, **I44, the relationship kind**, **orchestrated
-  credentials (I27, I41)** and **the artifact calling convention (I10)**.
+- **A type for public trust material (I65).** Some nodes need to publish material that others use
+  to trust them, such as a CA certificate. Chris and Roberto each agreed to propose types for this,
+  around a real use case.
+- **An `$if` function (I69).** Chris and Roberto have each defined an `$if` function, with
+  different arguments and behavior. Compare the two and propose one for `core`, or ask the TC to
+  add it to the language.
 
 ---
 
-**Decisions sought:** the hosting capability and its name (Part 2); the rule for choosing a
-mechanism (Part 5).
+**Decisions sought:** the hosting capability, now in the profiles, and its name (Part 2); a rule
+that community profiles define no operations or implementations (Part 3); what substitution
+preserves (Part 5).
 
 **Input wanted:** implementing files for operations (Part 3); the test suite's structure
 (Part 4); the `0.2` release and January (Part 6).

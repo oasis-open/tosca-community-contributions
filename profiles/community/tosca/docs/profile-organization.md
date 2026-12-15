@@ -124,13 +124,15 @@ a capability avoids the contradiction entirely, because a port is
 > **Proposed amendment, tracked as I67.** The two paragraphs below
 > replace the paragraph that followed here.
 
-Binding is one of the three mechanisms for translating between levels,
-described in [Binding](modeling-methodology.md#binding) in the modeling
-methodology. The rule for choosing among them is in [Choosing a
+A capability is how a concept enters the contract between components,
+which is what substitution preserves, as described in [What Substitution
+Preserves](modeling-methodology.md#what-substitution-preserves) in the
+modeling methodology. The rule for choosing is in [Choosing a
 Mechanism](modeling-methodology.md#choosing-a-mechanism): derivation
-refines an identity, binding a dependency. A certificate authority is a
-dependency of the nodes that enroll with it, not an ancestor of step-ca,
-so it is bound.
+refines an identity, and a concept that consumers depend on is a
+capability. A certificate authority is a dependency of the nodes that
+enroll with it, not an ancestor of step-ca, so it is a capability that
+step-ca offers.
 
 The same rule explains the tension noted in [Translating Device View to
 Instance
