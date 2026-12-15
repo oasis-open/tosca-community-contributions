@@ -27,9 +27,13 @@ That structure gives a processor no context:
   found for every function-definition case, whatever is placed beside it. The earlier Ubicity
   wrappers wrote a `TOSCA.meta` next to the case and validated the directory as a CSAR; the
   `tosca-core` wrapper passes the bare file.
-- **Wrapping every case as a CSAR is not right either.** A CSAR's entry definitions must be a
-  profile or a service template, so a snippet wrapped that way fails as fatal for a reason that has
-  nothing to do with what it tests.
+- **Wrapped as a CSAR, a snippet meets a processor's restrictions rather than the
+  specification's.** The specification lets `Entry-Definitions` name any TOSCA definitions file
+  ("the TOSCA definitions file that SHOULD be used as entry point"), and a file of definitions
+  only is one. Some processors nonetheless refuse a CSAR whose entry definitions declare neither a
+  profile nor a service template, as `tosca-core` 1.1 does, so such a snippet fails as fatal for a
+  reason that has nothing to do with what it tests. That refusal is the processor's deviation, to
+  be recorded as item 6 describes, not a property of the case.
 - **Writing into the shared directory is unsafe.** A generated `TOSCA.meta` beside one case is
   seen by its neighbours, collides when cases run in parallel, and could delete a `TOSCA.meta` a
   directory holds on purpose.
@@ -140,7 +144,7 @@ such as `tosca-core` and an orchestrator run the same suite.
 # expectations/tosca-core.yaml
 functions/functions.yaml:
   level1: reject
-  reason: definitions-only file as entry definitions
+  reason: refuses a definitions-only file as entry definitions, which the specification allows
   issue: "#nnn"
 ```
 
