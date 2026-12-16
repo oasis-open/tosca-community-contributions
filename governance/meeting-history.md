@@ -665,6 +665,74 @@ and is trying to bring Tal into it.
 One more meeting on 12-16, aiming to wrap up the `io.kubernetes` work, and then a break until
 January.
 
+**2026-12-16** (Chris, Roberto, and Calin Curescu, who joined to say hello before the year ended;
+Jay sent apologies, moving house). Roberto reported on meeting Tal and Damien in Rome on 12-10. They
+talked about the project Roberto's team runs on Puccini and Floria, and Tal explained his view of
+what cloud native means, that TOSCA is a strong language with limits, event handling among them.
+On the proposals made in these meetings, Tal said the place to discuss them is the TC, and he will
+take part when its meetings resume.
+
+**Puccini's `$if` is a selector** (I69). Roberto showed it: rather than a boolean and two
+outcomes, it evaluates an expression and picks the result from a map of values to expressions,
+more like a switch. Chris thought it useful alongside a two-way `$if`, perhaps under a name such
+as `case` or `switch`, and asked what happens when several entries match, since a map is
+unordered. Roberto shared the public description of Puccini's built-in profile, and suggested
+`$now`, now in `core`, and an in-range function as candidates for built-in functions; Chris
+agreed several could be.
+
+**Operations leave the community profiles with their implementations** (D19, I43). Chris recapped
+the implementing file for Calin, then put the change since the last version of the proposal: an
+implementing file attaches a whole interface to the implemented profile's node types, not only
+implementations, because a different implementation may need different inputs and outputs and a
+different way of passing them. A Terraform implementation, for one, has to carry the name of a
+state file it generates as an input a common profile would never declare. A node type left
+without an interface is then as if none was declared. Roberto agreed. Calin welcomed it as keeping
+templates and profiles free of artifact paths, and took it a step further: since 2.0 removed the
+implied orchestration that artifacts once carried, nothing warrants an artifact type in the base
+profiles either, only in the implementing ones, which Tal has also asked for. Chris added that it
+ends the argument over how a script receives its inputs and returns its outputs, which the
+community could never have agreed on. Asked how an implementation gets its data, Chris pointed to
+expressions in the node type that read across a mandatory requirement, whose target is
+guaranteed, or across an optional one into an optional input. Chris will implement implementing
+files for operations over the holidays and aims to show the whole chain early in January: a
+Kubernetes profile free of implementations, placed through the hosting capability, deploying the
+Online Boutique example.
+
+That led Calin and Chris to `default`. Chris believes 2.0 is wrong to allow a default only on a
+required property: a default that is itself an expression, such as a `$get_input` of an optional
+input, need not yield a value, so the value stays optional. Roberto noted that the community
+examples already give optional properties defaults. Chris counts some three dozen errata by now,
+which he hopes the TC can agree in the first quarter of 2027 and publish as an errata version of
+2.0; Roberto's TOSCA Path findings are among them.
+
+**The hosting capability is adopted, in `technology.base`** (N29, I73). Chris walked Calin through
+the change in #420: the kubeconfig moves from a cluster node type, which assumed a profile that
+models clusters, to the `KubernetesHosting` capability, whose credentials map admits only
+`kubeconfig`; the `cluster` requirement names the capability and no node type; and the general
+`Hosting` capability, Roberto's suggestion of 12-09, declares the credentials map that
+`KubernetesHosting` narrows, so a server's SSH login is the same case. Chris: what is invariant to
+the contract between two nodes belongs in the capabilities and relationships, and what is
+technology-specific in node types wrapped around them. Calin read it the same way, that the
+representation graph is made of the relationships and capabilities, and Chris tied it to
+substitution: the topology encoded by binding requirements to capabilities is what substitution
+keeps, the connections moving into the substituting template (I67). Roberto agreed to the design
+and asked whether `KubernetesHosting` belongs in a Kubernetes technology profile of its own rather
+than in the base. Chris kept it in the base, which holds the definitions every technology
+realization can use: a community Kubernetes profile would imply one recommended way of providing
+Kubernetes, and the capability says nothing beyond a kubeconfig existing somewhere. Renaming the
+abstract `Host` to `Hosting` was raised but not settled.
+
+Paul Jordan's test suite now has a Puccini wrapper, so it validates against two implementations,
+and running it has found issues both in validators and in test cases, which Chris would take up in
+separate meetings (I74). The suite has consumers waiting: the Open Process Automation Forum is
+adopting TOSCA for orchestration, and wants a published suite that an implementation can pass to
+show it complies.
+
+**2027.** The meetings resume in January. Chris intends to alternate community meetings with TC
+language meetings rather than add meetings, at a frequency to be set by how much errata work the
+issues in the specification repository hold once triaged; Calin is fine with the time slot. Chris
+will propose a cadence by email (I75).
+
 *This narrative skips 2026-07-22, 2026-08-05 and 2026-08-12, whose decisions are recorded in
 [decision-log.md](decision-log.md) (A7, D10–D12, I26) but were never written up here.*
 
