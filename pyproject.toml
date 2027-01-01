@@ -1,4 +1,9 @@
 # pyproject.toml
+[pytest]
+# importlib recommended for new projects
+addopts = [
+    "--import-mode=importlib"
+]
 [tool.pytest.ini_options]
 markers = [
     "allocation: marks tests which excerise the allocation keyword of TOSCA",
