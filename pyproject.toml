@@ -1,4 +1,11 @@
 # pyproject.toml
+[pytest]
+# capture=no allows fixture to print the version of the processor under test
+# importlib recommened for new projects
+addopts = [
+    "--capture=no", 
+    "--import-mode=importlib"
+]
 [tool.pytest.ini_options]
 markers = [
     "allocation: marks tests which excerise the allocation keyword of TOSCA",

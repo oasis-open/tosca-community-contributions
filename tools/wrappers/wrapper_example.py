@@ -28,6 +28,8 @@ def main():
     ################################################
     # Modify the command below to run the TOSCA processor to be tested
     processor_command = ["my_tosca_tool", "--tosca-file", file_path]
+    # Modify the command below to show the version sttring of the tool
+    processor_version_command = ["my_tosca_tool", "--version"]
     ################################################
 
     #Initialize variables
@@ -37,13 +39,26 @@ def main():
     
     # Confirm that the correct number of arguments were passed
     if len(sys.argv) != 2:
-        print("Wrapper Usage: python wrapper.py <path_to_file>")
+        print("Wrapper Usage: python wrapper.py <path_to_file> or python wrapper.py --version")
         sys.exit(101)
 
-    # Confirm that the file exists
-    if not os.path.isfile(file_path):
-        print(f"Wrapper Error: {file_path} is not a valid file.")
-        sys.exit(102)
+    # is this a version request or a file processing request?
+    if sys.argv[1] == "--version":
+        # Run the processor with the version command
+        result = subprocess.run(processor_version_command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        if result.returncode == 0:
+            print(result.stdout)
+            sys.exit(0)
+        else:
+            print(f"Wrapper Error: Failed to get version from processor. Exit code {result.returncode}, error {result.stderr}")
+            sys.exit(103)
+    else:
+        # Confirm that the file exists
+        if sys.argv[1] == "--version":
+            pass
+        if not os.path.isfile(file_path):
+            print(f"Wrapper Error: {file_path} is not a valid file.")
+            sys.exit(102)
 
     #Run the processor
     result = subprocess.run(  
