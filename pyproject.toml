@@ -1,9 +1,7 @@
 # pyproject.toml
 [pytest]
-# capture=no allows fixture to print the version of the processor under test
-# importlib recommened for new projects
+# importlib recommended for new projects
 addopts = [
-    "--capture=no", 
     "--import-mode=importlib"
 ]
 [tool.pytest.ini_options]

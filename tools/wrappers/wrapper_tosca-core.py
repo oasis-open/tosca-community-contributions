@@ -54,7 +54,7 @@ def main():
     # Modify the command below to run the TOSCA processor to be tested
     processor_command = [tosca_validate, "-f", "json", file_path]
     # Modify the command below to show the version sttring of the tool
-    processor_version_command = ["tosca_validate", "--version"]
+    processor_version_command = [tosca_validate, "--version"]
     ################################################
 
     #Initialize variables
